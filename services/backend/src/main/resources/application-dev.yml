@@ -9,8 +9,14 @@ management:
     health:
       show-details: always
 
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
 growthos:
-  dev-auth-enabled: true
+  dev-auth-enabled: false
   cors:
     allowed-origins:
       - http://localhost:5173

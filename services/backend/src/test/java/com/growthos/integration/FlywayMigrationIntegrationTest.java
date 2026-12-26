@@ -42,12 +42,12 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void appliesV1MigrationAndCreatesExpectedTablesAndConstraints() {
+    void appliesV1AndV2MigrationsAndCreatesExpectedTablesAndConstraints() {
         Integer appliedCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2') AND success = TRUE",
                 Integer.class
         );
-        assertThat(appliedCount).isEqualTo(1);
+        assertThat(appliedCount).isEqualTo(2);
 
         List<String> tables = jdbcTemplate.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
@@ -55,19 +55,25 @@ class FlywayMigrationIntegrationTest {
         );
         assertThat(tables).contains("tenants", "branches", "users", "memberships", "audit_logs", "flyway_schema_history");
 
+        Integer v2Index = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'idx_memberships_user_status'",
+                Integer.class
+        );
+        assertThat(v2Index).isEqualTo(1);
+
         Integer auditIdx = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'idx_audit_logs_tenant_created'",
                 Integer.class
         );
         assertThat(auditIdx).isEqualTo(1);
 
-        Integer uniqueConstraints = jdbcTemplate.queryForObject(
+        Integer uniqueAndCheckConstraints = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.table_constraints " +
                         "WHERE table_schema = 'public' AND constraint_name IN " +
-                        "('uq_branches_tenant_id', 'uq_branches_tenant_code', 'uq_memberships_tenant_user')",
+                        "('uq_branches_tenant_id', 'uq_branches_tenant_code', 'uq_memberships_tenant_user', 'chk_tenants_status', 'chk_memberships_status')",
                 Integer.class
         );
-        assertThat(uniqueConstraints).isEqualTo(3);
+        assertThat(uniqueAndCheckConstraints).isEqualTo(5);
     }
 
     @Test
