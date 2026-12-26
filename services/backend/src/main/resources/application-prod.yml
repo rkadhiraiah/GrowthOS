@@ -1,0 +1,23 @@
+# Production safety profile: requires externalized DB secrets, real auth, and live adapters.
+springdoc:
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+growthos:
+  dev-auth-enabled: false
+  whatsapp-adapter: ${GROWTHOS_WHATSAPP_ADAPTER:whatsapp-cloud}
+  meta-ads-adapter: ${GROWTHOS_META_ADS_ADAPTER:meta-ads}
+  social-adapter: ${GROWTHOS_SOCIAL_ADAPTER:meta-social}
+  cors:
+    allowed-origins:
+      - ${FRONTEND_ORIGIN}
+
+logging:
+  level:
+    root: INFO
+    com.growthos: INFO

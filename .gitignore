@@ -1,0 +1,38 @@
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# Java / Maven
+services/backend/target/
+**/target/
+*.class
+*.log
+hs_err_pid*
+
+# Node / Vite / Playwright
+apps/web/node_modules/
+apps/web/dist/
+node_modules/
+dist/
+coverage/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
+
+# Local storage & backups
+local-data/
+backups/
+*.dump
+*.sql.gz
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

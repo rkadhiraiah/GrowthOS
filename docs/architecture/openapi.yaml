@@ -1,0 +1,507 @@
+openapi: 3.1.0
+info:
+  title: GrowthOS API
+  version: 0.1.0-draft
+  description: |
+    Initial API-first contract draft for GrowthOS MVP (GOS-001 through GOS-012).
+    Tenant context is always derived server-side from verified authentication or
+    webhook channel mapping (NFR-001), never from untrusted client parameters.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local dev profile (mock adapters active)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+  - name: Tenant & Branches
+  - name: CRM & Leads
+  - name: Service Catalogue
+  - name: Bookings
+  - name: WhatsApp & Inbox
+  - name: Analytics
+  - name: Agents & Approvals
+  - name: Dev Simulator
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new business owner account (GOS-001)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName, businessName]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10 }
+                fullName: { type: string }
+                businessName: { type: string }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnboardingSummary" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /onboarding/status:
+    get:
+      tags: [Tenant & Branches]
+      summary: Get current tenant onboarding checklist (GOS-001)
+      responses:
+        "200":
+          description: Checklist status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnboardingSummary" }
+
+  /branches:
+    get:
+      tags: [Tenant & Branches]
+      summary: List branches accessible to caller (GOS-001, GOS-002)
+      responses:
+        "200":
+          description: Branch list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Branch" }
+    post:
+      tags: [Tenant & Branches]
+      summary: Create branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code, timezone]
+              properties:
+                name: { type: string }
+                code: { type: string }
+                timezone: { type: string, default: Asia/Kolkata }
+                phone: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /customers:
+    get:
+      tags: [CRM & Leads]
+      summary: List tenant customers (GOS-003)
+      parameters:
+        - { name: query, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        "200":
+          description: Paginated customers
+    post:
+      tags: [CRM & Leads]
+      summary: Create or upsert customer by E.164 phone (GOS-003)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerCreate" }
+      responses:
+        "201":
+          description: Customer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+
+  /customers/{customerId}/consent:
+    post:
+      tags: [CRM & Leads]
+      summary: Record explicit opt-in or opt-out (CMP-001, NFR-008)
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, category, status, source]
+              properties:
+                channel: { type: string, enum: [WHATSAPP, SMS, EMAIL] }
+                category: { type: string, enum: [MARKETING, UTILITY] }
+                status: { type: string, enum: [OPTED_IN, OPTED_OUT, REVOKED] }
+                source: { type: string }
+                noticeVersion: { type: string }
+      responses:
+        "201": { description: Consent recorded }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /leads:
+    get:
+      tags: [CRM & Leads]
+      summary: List leads by stage or branch (GOS-008)
+      parameters:
+        - { name: stage, in: query, schema: { type: string, enum: [NEW, CONTACTED, QUALIFIED, BOOKED, WON, LOST] } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Paginated leads }
+    post:
+      tags: [CRM & Leads]
+      summary: Create lead (GOS-008)
+      responses:
+        "201": { description: Lead created }
+
+  /leads/{leadId}/stage:
+    patch:
+      tags: [CRM & Leads]
+      summary: Transition lead lifecycle stage (GOS-008)
+      parameters:
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stage]
+              properties:
+                stage: { type: string, enum: [NEW, CONTACTED, QUALIFIED, BOOKED, WON, LOST] }
+                note: { type: string }
+      responses:
+        "200": { description: Stage updated }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /services:
+    get:
+      tags: [Service Catalogue]
+      summary: List active service catalogue items (GOS-006)
+      responses:
+        "200":
+          description: Service list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ServiceItem" }
+    post:
+      tags: [Service Catalogue]
+      summary: Create service item (GOS-006)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceItem" }
+      responses:
+        "201": { description: Service created }
+
+  /availability/slots:
+    get:
+      tags: [Bookings]
+      summary: Query available appointment slots (GOS-007)
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: serviceId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Available slots in UTC and branch local time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slotStartUtc: { type: string, format: date-time }
+                    slotEndUtc: { type: string, format: date-time }
+                    remainingCapacity: { type: integer }
+
+  /bookings:
+    get:
+      tags: [Bookings]
+      summary: List bookings (GOS-007)
+      parameters:
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Paginated bookings }
+    post:
+      tags: [Bookings]
+      summary: Create concurrency-safe booking (GOS-007, NFR-003)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, serviceId, customerId, slotStartUtc]
+              properties:
+                branchId: { type: string, format: uuid }
+                serviceId: { type: string, format: uuid }
+                customerId: { type: string, format: uuid }
+                leadId: { type: string, format: uuid }
+                slotStartUtc: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Booking confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /bookings/{bookingId}/reschedule:
+    post:
+      tags: [Bookings]
+      summary: Atomically reschedule booking to a new slot (NFR-003)
+      parameters:
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newSlotStartUtc]
+              properties:
+                newSlotStartUtc: { type: string, format: date-time }
+                reason: { type: string }
+      responses:
+        "200": { description: Rescheduled }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /bookings/{bookingId}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel booking and release slot
+      parameters:
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Cancelled }
+
+  /webhooks/whatsapp/{channelKey}:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Meta webhook verification handshake (GOS-004)
+      security: []
+      parameters:
+        - { name: channelKey, in: path, required: true, schema: { type: string } }
+        - { name: hub.mode, in: query, required: true, schema: { type: string } }
+        - { name: hub.verify_token, in: query, required: true, schema: { type: string } }
+        - { name: hub.challenge, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Returns hub.challenge }
+        "403": { description: Invalid verify token }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Idempotent HMAC-verified inbound WhatsApp webhook (GOS-004, NFR-002)
+      security: []
+      parameters:
+        - { name: channelKey, in: path, required: true, schema: { type: string } }
+        - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Accepted durably }
+        "401": { description: Invalid HMAC signature }
+
+  /conversations:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List shared inbox conversations (GOS-005)
+      responses:
+        "200": { description: Paginated conversations }
+
+  /conversations/{conversationId}/messages:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List messages in conversation (GOS-005)
+      parameters:
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Message thread }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Send outbound reply respecting 24h service window (GOS-005, CMP-004)
+      parameters:
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messageType]
+              properties:
+                messageType: { type: string, enum: [TEXT, TEMPLATE, INTERACTIVE] }
+                textBody: { type: string }
+                templateName: { type: string }
+      responses:
+        "202": { description: Queued for outbound delivery }
+        "422": { $ref: "#/components/responses/Problem" }
+
+  /analytics/overview:
+    get:
+      tags: [Analytics]
+      summary: Basic KPI overview (GOS-009)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Basic funnel metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enquiriesCount: { type: integer }
+                  leadsCount: { type: integer }
+                  confirmedBookingsCount: { type: integer }
+                  cancelledBookingsCount: { type: integer }
+                  completedRevenueMinor: { type: integer }
+                  currency: { type: string }
+                  medianFirstResponseSeconds: { type: integer }
+
+  /agents:
+    get:
+      tags: [Agents & Approvals]
+      summary: List registered tenant AI agents (GOS-010)
+      responses:
+        "200": { description: Agent list }
+
+  /agent-tools:
+    get:
+      tags: [Agents & Approvals]
+      summary: List MCP-compatible tool definitions & risk tiers (GOS-010)
+      responses:
+        "200": { description: Tool registry }
+
+  /approvals:
+    get:
+      tags: [Agents & Approvals]
+      summary: List pending human approval requests (GOS-012, NFR-005)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, EXPIRED] } }
+      responses:
+        "200": { description: Approval queue }
+
+  /approvals/{approvalId}/decision:
+    post:
+      tags: [Agents & Approvals]
+      summary: Approve or reject a sensitive action (GOS-012, NFR-005, NFR-008)
+      parameters:
+        - { name: approvalId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                note: { type: string }
+      responses:
+        "200": { description: Decision recorded & executed if approved }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /dev/mock-whatsapp/inbound:
+    post:
+      tags: [Dev Simulator]
+      summary: Simulate inbound WhatsApp message (dev/test profiles only, NFR-009)
+      responses:
+        "200": { description: Simulated inbound accepted }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details error
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              type: { type: string }
+              title: { type: string }
+              status: { type: integer }
+              detail: { type: string }
+              correlationId: { type: string }
+
+  schemas:
+    OnboardingSummary:
+      type: object
+      properties:
+        tenantId: { type: string, format: uuid }
+        slug: { type: string }
+        hasBranch: { type: boolean }
+        hasService: { type: boolean }
+        hasWhatsAppChannel: { type: boolean }
+    Branch:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+        timezone: { type: string }
+        isActive: { type: boolean }
+    CustomerCreate:
+      type: object
+      required: [e164Phone]
+      properties:
+        e164Phone: { type: string, example: "+919876543210" }
+        fullName: { type: string }
+        email: { type: string, format: email }
+    Customer:
+      allOf:
+        - $ref: "#/components/schemas/CustomerCreate"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            whatsappMarketingConsent: { type: string, enum: [UNKNOWN, OPTED_IN, OPTED_OUT, REVOKED] }
+    ServiceItem:
+      type: object
+      required: [name, durationMinutes, priceMinor, currency, capacityPerSlot]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        durationMinutes: { type: integer, minimum: 5 }
+        bufferMinutes: { type: integer, default: 0 }
+        priceMinor: { type: integer, minimum: 0 }
+        currency: { type: string, default: INR }
+        capacityPerSlot: { type: integer, minimum: 1 }
+        isActive: { type: boolean }
+    Booking:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        bookingRef: { type: string }
+        branchId: { type: string, format: uuid }
+        serviceId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        slotStartUtc: { type: string, format: date-time }
+        slotEndUtc: { type: string, format: date-time }
+        status: { type: string, enum: [PENDING, CONFIRMED, RESCHEDULED, CANCELLED, COMPLETED, NO_SHOW] }
+        snapshotPriceMinor: { type: integer }
+        snapshotCurrency: { type: string }

@@ -1,0 +1,49 @@
+# GrowthOS — 12-Sprint Roadmap
+
+**Document Status:** Approved Baseline v1.1  
+**Date:** 2026-12-27  
+**Cadence:** 2-week sprints (24 weeks)  
+
+## Canonical Sprint Schedule
+
+| Sprint | Focus | Expected Result | Scope / Feature Refs |
+| :---: | :--- | :--- | :--- |
+| **1** | **Discovery, requirements, architecture** | **Approved development foundation *(Complete)*** | Docs, PRD, `GOS-001`–`020`, `NFR-001`–`010`, OpenAPI draft, Compose, Sprint 2 backlog |
+| **2** | **Project setup and infrastructure** | **Complete & Verified** | PG17 healthy (`49 MiB`), Flyway `V1` applied & inspected, 12/12 backend (incl. Testcontainers), 2/2 frontend, live Vite proxy & CORS verified |
+| **3** | **Authentication and tenants** | Secure business onboarding | `GOS-001`, `GOS-002`, `NFR-001`, `NFR-008` |
+| **4** | **CRM and lead management** | Working customer records | `GOS-003`, `GOS-008`, consent ledger (`CMP-001`) |
+| **5** | **WhatsApp messaging** | Working conversations | `GOS-004`, `GOS-005`, `NFR-002`, `NFR-009` (Mock + Cloud adapter + HMAC) |
+| **6** | **Service and booking engine** | End-to-end booking workflow | `GOS-006`, `GOS-007`, `NFR-003`, `NFR-007` (deterministic WA flow + outbox) |
+| **7** | **Agentic AI foundation** | Authorized agent tool execution | `GOS-010`, `GOS-011`, `GOS-012`, `NFR-005`, `NFR-006` |
+| **8** | **Broadcasts and automation** | Consent-based messaging workflows | `GOS-013`, `NFR-004` (Phase 2 opt-in broadcasts, retries, DLQ, cost estimator) |
+| **9** | **Meta advertising integration** | Campaign visibility and management | `GOS-014`, `GOS-015` (Phase 2 mock/read/draft, spend gate, organic social) |
+| **10** | **Analytics and configurable UI** | Unified business dashboard | `GOS-009` (expand), `GOS-016`, `GOS-017` |
+| **11** | **Security, testing, performance** | Release candidate | PG RLS, DPDP export/erasure, load tests, backup drill, CVE/container scans (`NFR-010`) |
+| **12** | **Pilot deployment and feedback** | Validated MVP | Pilot onboarding, free-tier/low-cost deploy, E2E sign-off, post-MVP roadmap |
+
+---
+
+## Detailed Sprint 1 Exit Checklist (Verified)
+
+| Task | Priority | Status | Deliverable |
+| :--- | :---: | :---: | :--- |
+| Inspect existing repository | `P0` | Done | [repository-assessment.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/assessment/repository-assessment.md) |
+| Create product vision | `P0` | Done | [vision.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/product/vision.md) |
+| Create PRD | `P0` | Done | [prd.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/product/prd.md), [requirements.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/product/requirements.md) |
+| Competitor analysis | `P0` | Done | [competitors.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/market/competitors.md) |
+| Define MVP (`GOS-001`–`020`) | `P0` | Done | [mvp-scope.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/product/mvp-scope.md) |
+| Architecture design (3-engine + hardware-aware) | `P0` | Done | [system-overview.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/system-overview.md), [modules.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/modules.md), [hardware-aware-architecture.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/hardware-aware-architecture.md) |
+| Database design | `P0` | Done | [database.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/database.md) |
+| API design (OpenAPI draft) | `P0` | Done | [api-contracts.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/api-contracts.md), [openapi.yaml](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/openapi.yaml) |
+| Agent architecture | `P0` | Done | [agentic-ai.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/agentic-ai.md) |
+| Security threat model | `P0` | Done | [threat-model.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/security/threat-model.md), [tenant-isolation.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/security/tenant-isolation.md), [compliance.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/security/compliance.md) |
+| CI/CD design | `P1` | Done | [ci-cd.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/ci-cd.md) |
+| Local environment & resource design | `P1` | Done | [docker-compose.yml](file:///c:/Users/Kadhi/Downloads/GrowthOs/infrastructure/docker/docker-compose.yml), [local-setup.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/development/local-setup.md), [resource-allocation.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/development/resource-allocation.md), [zero-cost-deployment.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/zero-cost-deployment.md), [backup-restore.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/backup-restore.md) |
+| Sprint 2 backlog | `P1` | Done | [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md) |
+
+## Sprint 2 Definition of Done (Verified 2026-12-27)
+- `infrastructure/docker/docker-compose.yml` validated (`docker compose config --quiet`); `growthos-postgres` (`pgvector/pgvector:pg17`, PG 17.12) healthy at `127.0.0.1:5432` (~49 MiB / 512 MiB cap).
+- `services/backend/` builds and passes **12/12** tests (including `ModularityTests` and Testcontainers PostgreSQL `FlywayMigrationIntegrationTest`); live `dev` profile migrated Flyway `V1` (`success=t`, 6 tables, 13 indexes, 15 constraints) and serves `/api/v1/health`, `/actuator/health` (`db`/`readiness`/`liveness` UP), and `/v3/api-docs` (`200`).
+- `apps/web/` passes `typecheck`, **2/2** Vitest tests, production `vite build`, CORS, and live Vite proxy (`127.0.0.1:5173/api/v1/health` -> `127.0.0.1:8080`).
+- Root cause caught & fixed: enforced JVM UTC timezone in `GrowthOsApplication` to avoid Windows legacy `Asia/Calcutta` rejection on PostgreSQL 17.
+- Note: `.github/workflows/ci.yml` validated syntactically; remote GitHub Actions run awaits authorization to commit/push.

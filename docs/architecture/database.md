@@ -1,0 +1,108 @@
+# GrowthOS — Initial Database Design
+
+**Document Status:** Baseline v1.0  
+**Date:** 2026-12-27  
+**Engine:** PostgreSQL 18.x/19.x + `pgvector` · Migrations: Flyway (`backend/src/main/resources/db/migration/`)  
+
+---
+
+## 1. Design Standards
+
+1. **Primary Keys:** UUIDv7 (time-ordered, generated in app or PG helper) for non-enumerable IDs and index locality.
+2. **Logical Multi-Tenancy:** Every business-owned table **must** include `tenant_id UUID NOT NULL` referencing `tenants(id)`. Documented exceptions: global reference tables (`plans`, `provider_rate_cards`, `permission_catalog`, `tenants` itself).
+3. **Composite Tenant Foreign Keys:** Where feasible, enforce `(tenant_id, id)` unique constraints and composite foreign keys so a row in Tenant A can never reference a parent row in Tenant B even under application bugs.
+4. **Row-Level Security (RLS) Readiness:** Phase 1 enforces `tenant_id` in repository/service layers + composite FKs + automated isolation tests. Sprint 11 hardening adds PostgreSQL RLS policies using `app.current_tenant_id` session setting as defense-in-depth.
+5. **Timestamps & Soft Delete:** `created_at TIMESTAMPTZ NOT NULL`, `updated_at TIMESTAMPTZ NOT NULL`; store all timestamps in UTC, convert at API/UI edge using tenant/branch IANA timezone (`Asia/Kolkata` default).
+6. **Monetary Values:** Store exact amounts as `BIGINT` minor units (e.g., paise for `INR`) or `NUMERIC(14,4)` for unit message/token rates alongside ISO `currency CHAR(3)`. Never use floating-point types for money.
+7. **Secrets:** External API tokens stored solely as AES-256-GCM ciphertext (`bytea`/`text` with key version metadata).
+
+---
+
+## 2. Core Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    TENANTS ||--o{ BRANCHES : has
+    TENANTS ||--o{ MEMBERSHIPS : has
+    USERS ||--o{ MEMBERSHIPS : holds
+    TENANTS ||--o{ CUSTOMERS : owns
+    TENANTS ||--o{ LEADS : tracks
+    CUSTOMERS ||--o{ LEADS : converts
+    CUSTOMERS ||--o{ CONSENT_RECORDS : gives
+    TENANTS ||--o{ SERVICE_CATEGORIES : defines
+    SERVICE_CATEGORIES ||--o{ SERVICES : groups
+    BRANCHES ||--o{ AVAILABILITY_RULES : schedules
+    CUSTOMERS ||--o{ BOOKINGS : makes
+    SERVICES ||--o{ BOOKINGS : booked_for
+    BRANCHES ||--o{ BOOKINGS : hosted_at
+    TENANTS ||--o{ CHANNEL_ACCOUNTS : connects
+    CUSTOMERS ||--o{ CONVERSATIONS : participates
+    CONVERSATIONS ||--o{ MESSAGES : contains
+    TENANTS ||--o{ CAMPAIGNS : runs
+    CAMPAIGNS ||--o{ BROADCAST_RECIPIENTS : targets
+    TENANTS ||--o{ OUTBOX_EVENTS : emits
+    TENANTS ||--o{ AI_AGENTS : configures
+    AI_AGENTS ||--o{ AGENT_RUNS : executes
+    AGENT_RUNS ||--o{ APPROVAL_REQUESTS : pauses_for
+    TENANTS ||--o{ KNOWLEDGE_EMBEDDINGS : isolates
+```
+
+---
+
+## 3. Baseline Table Inventory (Planned Flyway Migrations)
+
+### V1 — Identity, Tenants & Audit (`identity`, `shared`)
+- `tenants`: `id`, `slug` (UNIQUE), `name`, `status`, `default_timezone`, `default_currency`, `branding_json`, `plan_code`, `created_at`, `updated_at`
+- `branches`: `id`, `tenant_id`, `name`, `code`, `address_json`, `timezone`, `phone`, `is_active`, UNIQUE `(tenant_id, code)`
+- `users`: `id`, `email` (UNIQUE lowercase), `full_name`, `external_subject` (OIDC sub, nullable), `password_hash` (dev/local only), `status`
+- `memberships`: `id`, `tenant_id`, `user_id`, `role_code`, `branch_scope_json` (`ALL` or array of branch IDs), `status`, UNIQUE `(tenant_id, user_id)`
+- `audit_logs`: `id`, `tenant_id` (nullable only for platform-level events), `actor_type` (`USER`/`AI_AGENT`/`SYSTEM`), `actor_id`, `action`, `resource_type`, `resource_id`, `metadata_json` (masked PII), `ip_hash`, `created_at` *(append-only)*
+
+### V2 — CRM, Leads, Consent & Custom Fields (`crm`)
+- `customers`: `id`, `tenant_id`, `e164_phone`, `full_name`, `email`, `primary_branch_id`, `tags_json`, `custom_fields_json`, `erased_at`, UNIQUE `(tenant_id, e164_phone)`
+- `consent_records`: `id`, `tenant_id`, `customer_id`, `channel` (`WHATSAPP`/`SMS`/`EMAIL`), `category` (`MARKETING`/`UTILITY`), `status` (`OPTED_IN`/`OPTED_OUT`/`REVOKED`), `source`, `notice_version`, `recorded_at`, `proof_json`
+- `leads`: `id`, `tenant_id`, `customer_id`, `branch_id`, `stage` (`NEW`/`CONTACTED`/`QUALIFIED`/`BOOKED`/`WON`/`LOST`), `source_channel`, `attribution_campaign_id`, `referral_click_id`, `assigned_user_id`, `estimated_value_minor`, `custom_fields_json`
+- `crm_activities`: `id`, `tenant_id`, `customer_id`, `lead_id`, `type` (`NOTE`/`TASK`/`STAGE_CHANGE`/`SYSTEM`), `body`, `due_at`, `completed_at`, `created_by`
+- `custom_field_definitions`: `id`, `tenant_id`, `entity_type` (`CUSTOMER`/`LEAD`), `field_key`, `label`, `data_type`, `options_json`, `is_required`, UNIQUE `(tenant_id, entity_type, field_key)`
+
+### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
+- `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`
+- `services`: `id`, `tenant_id`, `category_id`, `name`, `description`, `duration_minutes`, `buffer_minutes`, `price_minor`, `currency`, `capacity_per_slot`, `is_active`
+- `branch_services`: `tenant_id`, `branch_id`, `service_id`, `override_price_minor`, `is_enabled`, PK `(tenant_id, branch_id, service_id)`
+- `availability_rules`: `id`, `tenant_id`, `branch_id`, `day_of_week` (1–7), `open_time`, `close_time`, `slot_interval_minutes`, `is_closed`
+- `availability_exceptions`: `id`, `tenant_id`, `branch_id`, `exception_date`, `is_closed`, `open_time`, `close_time`, `reason`
+- `bookings`: `id`, `tenant_id`, `branch_id`, `customer_id`, `lead_id`, `service_id`, `booking_ref`, `slot_start_utc`, `slot_end_utc`, `status` (`PENDING`/`CONFIRMED`/`RESCHEDULED`/`CANCELLED`/`COMPLETED`/`NO_SHOW`), `snapshot_price_minor`, `snapshot_currency`, `snapshot_duration_minutes`, `idempotency_key`, `source_channel`, `notes`, `version` (optimistic lock)
+  - UNIQUE `(tenant_id, idempotency_key)` where not null
+  - **Concurrency Guard:** `slot_allocations` table or PostgreSQL transaction-level advisory lock / exclusion constraint on `(tenant_id, branch_id, service_id, slot_start_utc)` tracking active capacity so 10 concurrent bookings for capacity=1 permit **exactly 1** confirmation.
+
+### V4 — WhatsApp Messaging, Inbox & Broadcasts (`messaging`)
+- `channel_accounts`: `id`, `tenant_id`, `provider` (`WHATSAPP_CLOUD`/`MOCK_WHATSAPP`), `waba_id`, `phone_number_id`, `display_phone`, `encrypted_access_token`, `encrypted_app_secret`, `webhook_verify_token_hash`, `key_version`, `status`, UNIQUE `(provider, phone_number_id)`
+- `message_templates`: `id`, `tenant_id`, `channel_account_id`, `provider_template_name`, `category` (`MARKETING`/`UTILITY`/`AUTHENTICATION`), `language`, `body_schema_json`, `approval_status` (`DRAFT`/`PENDING`/`APPROVED`/`REJECTED`)
+- `conversations`: `id`, `tenant_id`, `branch_id`, `customer_id`, `channel_account_id`, `status` (`OPEN`/`PENDING`/`RESOLVED`/`HANDED_OFF`), `assigned_user_id`, `last_customer_message_at` (used to enforce 24h service window!), `active_flow_state_json`, `version`
+- `messages`: `id`, `tenant_id`, `conversation_id`, `direction` (`INBOUND`/`OUTBOUND`), `provider_message_id`, `message_type` (`TEXT`/`TEMPLATE`/`INTERACTIVE`/`MEDIA`), `content_json`, `status` (`QUEUED`/`SENT`/`DELIVERED`/`READ`/`FAILED`), `error_code`, `created_at`
+  - UNIQUE `(tenant_id, provider_message_id)` where not null *(webhook idempotency)*
+- `broadcasts`: `id`, `tenant_id`, `template_id`, `name`, `segment_filter_json`, `estimated_recipient_count`, `estimated_cost_minor`, `currency`, `status` (`DRAFT`/`PENDING_APPROVAL`/`APPROVED`/`SCHEDULED`/`DISPATCHING`/`COMPLETED`/`CANCELLED`), `approved_by`, `approved_at`, `scheduled_at`
+- `broadcast_recipients`: `id`, `tenant_id`, `broadcast_id`, `customer_id`, `message_id`, `status` (`PENDING`/`SKIPPED_NO_CONSENT`/`SENT`/`DELIVERED`/`READ`/`FAILED`), UNIQUE `(tenant_id, broadcast_id, customer_id)`
+
+### V5 — Advertising, Social Lite, Analytics & Billing (`advertising`, `analytics`, `billing`)
+- `ad_accounts`: `id`, `tenant_id`, `provider` (`META_ADS`/`MOCK_META_ADS`), `external_account_id`, `encrypted_token`, `key_version`, `status`
+- `campaigns`: `id`, `tenant_id`, `ad_account_id`, `external_campaign_id`, `name`, `objective`, `status` (`DRAFT_LOCAL`/`PENDING_APPROVAL`/`APPROVED`/`ACTIVE`/`PAUSED`/`COMPLETED`), `daily_budget_minor`, `currency`, `approved_by`, `approved_at`
+- `campaign_daily_metrics`: `id`, `tenant_id`, `campaign_id`, `metric_date`, `impressions`, `clicks`, `spend_minor`, `leads_count`, `bookings_count`, `revenue_minor`, UNIQUE `(tenant_id, campaign_id, metric_date)`
+- `social_posts`: `id`, `tenant_id`, `channel` (`INSTAGRAM`/`FACEBOOK`), `caption`, `media_object_keys_json`, `scheduled_at`, `status` (`DRAFT`/`SCHEDULED`/`PUBLISHED`/`FAILED`)
+- `dashboard_layouts`: `id`, `tenant_id`, `user_id` (nullable for role default), `role_code`, `preset_name`, `layout_json`, `updated_at`
+- `usage_ledger`: `id`, `tenant_id`, `event_id` (UNIQUE per tenant), `meter_type` (`WA_MARKETING`/`WA_UTILITY`/`WA_SERVICE`/`AI_INPUT_TOKENS`/`AI_OUTPUT_TOKENS`/`STORAGE_BYTES`), `quantity`, `unit_cost_micros`, `currency`, `is_estimated`, `recorded_at`
+- `provider_rate_cards`: *(global reference)* `id`, `provider`, `region`, `category`, `unit_cost_micros`, `currency`, `effective_from`, `effective_to`
+
+### V6 — Automation Engine (`automation`)
+- `outbox_events`: `id`, `tenant_id`, `event_type`, `aggregate_type`, `aggregate_id`, `payload_json`, `correlation_id`, `status` (`PENDING`/`PUBLISHED`/`FAILED`), `retry_count`, `next_attempt_at`, `created_at`
+- `processed_events`: `consumer_name`, `event_id`, `processed_at`, PK `(consumer_name, event_id)` *(consumer idempotency)*
+- `automation_rules`: `id`, `tenant_id`, `name`, `trigger_event`, `condition_json`, `action_json`, `is_active`, `version`
+- `workflow_executions`: `id`, `tenant_id`, `rule_id`, `event_id`, `status` (`RUNNING`/`SUCCEEDED`/`RETRYING`/`DLQ`), `attempts`, `last_error`, `started_at`, `finished_at`
+
+### V7 — Agentic AI Engine (`ai`)
+- `ai_agents`: `id`, `tenant_id`, `agent_key`, `display_name`, `autonomy_level` (`L0`..`L4`), `system_prompt`, `prompt_version`, `allowed_tools_json`, `model_provider`, `model_name`, `max_tokens_per_run`, `max_tool_calls`, `is_enabled`
+- `agent_runs`: `id`, `tenant_id`, `agent_id`, `conversation_id`, `correlation_id`, `status` (`RUNNING`/`AWAITING_APPROVAL`/`COMPLETED`/`BLOCKED`/`FAILED`/`HANDED_OFF`), `input_tokens`, `output_tokens`, `estimated_cost_micros`, `latency_ms`, `error_code`, `created_at`
+- `agent_tool_calls`: `id`, `tenant_id`, `run_id`, `tool_name`, `risk_tier`, `arguments_json` (sanitized), `policy_decision` (`ALLOW`/`REQUIRE_APPROVAL`/`DENY`), `result_status`, `latency_ms`
+- `approval_requests`: `id`, `tenant_id`, `run_id`, `source_type` (`AI_TOOL`/`BROADCAST`/`AD_CAMPAIGN`), `resource_summary`, `payload_json`, `required_role`, `status` (`PENDING`/`APPROVED`/`REJECTED`/`EXPIRED`), `decided_by`, `decided_at`, `expires_at`, `decision_note`
+- `knowledge_documents`: `id`, `tenant_id`, `title`, `source_type`, `storage_key`, `status`, `created_at`
+- `knowledge_embeddings`: `id`, `tenant_id`, `document_id`, `chunk_index`, `content_text`, `embedding vector(1536)` *(or configured dim)*, `metadata_json` — HNSW/IVFFlat index with mandatory `tenant_id` filtering on every query.

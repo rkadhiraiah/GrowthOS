@@ -1,0 +1,20 @@
+# Lightweight profile for booting GrowthOS backend without PostgreSQL/Docker yet.
+# Strictly for local Sprint 2 verification before Docker/PostgreSQL is started.
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
+
+growthos:
+  dev-auth-enabled: true
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+logging:
+  level:
+    root: INFO
+    com.growthos: DEBUG

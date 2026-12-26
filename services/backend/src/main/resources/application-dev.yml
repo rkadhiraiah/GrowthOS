@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    password: ${DB_PASSWORD:growthos_dev_change_me}
+  jpa:
+    show-sql: false
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+growthos:
+  dev-auth-enabled: true
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+logging:
+  level:
+    root: INFO
+    com.growthos: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{correlationId:-none}] %logger{36} - %msg%n"

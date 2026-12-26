@@ -1,0 +1,172 @@
+# GrowthOS — Lightweight Local Development Stack
+# Hardware target: Intel i5-12500H | 16 GB RAM | 50 GB disk
+#
+# DEFAULT (runs ONLY PostgreSQL + pgvector ~512 MB RAM):
+#   docker compose -f infrastructure/docker/docker-compose.yml --env-file infrastructure/docker/.env up -d
+#
+# OPTIONAL PROFILES (enable ONE at a time when needed — never all simultaneously on 16 GB RAM):
+#   --profile cache          -> Valkey (128 MB)
+#   --profile broker         -> RabbitMQ (384 MB)
+#   --profile auth           -> Keycloak dev mode (768 MB)
+#   --profile storage        -> SeaweedFS S3 (Apache-2.0, avoids EOL MinIO) (256 MB)
+#   --profile observability  -> Prometheus + Grafana (512 MB combined)
+#   --profile ai             -> Ollama local inference (3 GB cap — stop other optional services first)
+
+name: growthos-dev
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: growthos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-growthos}
+      POSTGRES_USER: ${POSTGRES_USER:-growthos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-growthos_dev_change_me}
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "max_connections=50"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-growthos} -d ${POSTGRES_DB:-growthos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: growthos-valkey
+    profiles: ["cache"]
+    restart: unless-stopped
+    command: ["valkey-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: growthos-rabbitmq
+    profiles: ["broker"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-growthos}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-growthos_dev_change_me}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    mem_limit: 384m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    logging: *default-logging
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: growthos-keycloak
+    profiles: ["auth"]
+    restart: unless-stopped
+    command: ["start-dev"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_dev_change_me}
+      KC_HTTP_PORT: 8081
+      JAVA_OPTS_APPEND: "-Xms128m -Xmx512m"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8081"
+    mem_limit: 768m
+    cpus: 1.0
+    logging: *default-logging
+
+  seaweedfs:
+    # Apache-2.0 S3-compatible alternative to EOL MinIO (see docs/architecture/decisions/0004)
+    image: chrislusf/seaweedfs:latest
+    container_name: growthos-storage
+    profiles: ["storage"]
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-volume.max=10"]
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:9000"
+    volumes:
+      - storage_data:/data
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *default-logging
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: growthos-prometheus
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - "--storage.tsdb.retention.time=3d"
+      - "--storage.tsdb.retention.size=256MB"
+    ports:
+      - "127.0.0.1:9090:9090"
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *default-logging
+
+  grafana:
+    # AGPLv3 — operated unmodified as an internal ops UI only
+    image: grafana/grafana-oss:latest
+    container_name: growthos-grafana
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin_dev_change_me}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *default-logging
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: growthos-ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    mem_limit: 3072m
+    cpus: 4.0
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  storage_data:
+  grafana_data:
+  ollama_data:
