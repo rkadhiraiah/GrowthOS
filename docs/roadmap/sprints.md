@@ -10,7 +10,7 @@
 | :---: | :--- | :--- | :--- |
 | **1** | **Discovery, requirements, architecture** | **Approved development foundation *(Complete)*** | Docs, PRD, `GOS-001`–`020`, `NFR-001`–`010`, OpenAPI draft, Compose, Sprint 2 backlog |
 | **2** | **Project setup and infrastructure** | **Complete & Verified** | PG17 healthy (`49 MiB`), Flyway `V1` applied & inspected, 12/12 backend (incl. Testcontainers), 2/2 frontend, live Vite proxy & CORS verified |
-| **3** | **Authentication and tenants** | Secure business onboarding | `GOS-001`, `GOS-002`, `NFR-001`, `NFR-008` |
+| **3** | **Authentication and tenants** | **Complete & Verified** | Spring Security (BCrypt, HTTP-only session, SPA CSRF), Flyway `V2`, onboarding, RBAC, anti-escalation, cross-tenant `403` + audit, React Auth/Workspace UI (17/17 backend, 3/3 frontend) |
 | **4** | **CRM and lead management** | Working customer records | `GOS-003`, `GOS-008`, consent ledger (`CMP-001`) |
 | **5** | **WhatsApp messaging** | Working conversations | `GOS-004`, `GOS-005`, `NFR-002`, `NFR-009` (Mock + Cloud adapter + HMAC) |
 | **6** | **Service and booking engine** | End-to-end booking workflow | `GOS-006`, `GOS-007`, `NFR-003`, `NFR-007` (deterministic WA flow + outbox) |

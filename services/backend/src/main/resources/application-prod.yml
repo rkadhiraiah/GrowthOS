@@ -8,6 +8,14 @@ management:
     health:
       show-details: never
 
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+
 growthos:
   dev-auth-enabled: false
   whatsapp-adapter: ${GROWTHOS_WHATSAPP_ADAPTER:whatsapp-cloud}

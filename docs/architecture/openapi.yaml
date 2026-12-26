@@ -25,10 +25,26 @@ tags:
   - name: Dev Simulator
 
 paths:
+  /auth/csrf:
+    get:
+      tags: [Auth]
+      summary: Issue XSRF-TOKEN cookie and return CSRF header/token for SPA requests
+      security: []
+      responses:
+        "200":
+          description: CSRF token payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  headerName: { type: string }
+                  token: { type: string }
+
   /auth/register:
     post:
       tags: [Auth]
-      summary: Register a new business owner account (GOS-001)
+      summary: Register a new user account (GOS-002)
       security: []
       requestBody:
         required: true
@@ -36,65 +52,162 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password, fullName, businessName]
+              required: [email, password, fullName]
               properties:
                 email: { type: string, format: email }
                 password: { type: string, minLength: 10 }
                 fullName: { type: string }
-                businessName: { type: string }
       responses:
         "201":
           description: Registered
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/OnboardingSummary" }
+              schema: { $ref: "#/components/schemas/UserSummary" }
         "400": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
 
-  /onboarding/status:
-    get:
-      tags: [Tenant & Branches]
-      summary: Get current tenant onboarding checklist (GOS-001)
-      responses:
-        "200":
-          description: Checklist status
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/OnboardingSummary" }
-
-  /branches:
-    get:
-      tags: [Tenant & Branches]
-      summary: List branches accessible to caller (GOS-001, GOS-002)
-      responses:
-        "200":
-          description: Branch list
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/Branch" }
+  /auth/login:
     post:
-      tags: [Tenant & Branches]
-      summary: Create branch
+      tags: [Auth]
+      summary: Authenticate with email/password and issue HTTP-only session cookie
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name, code, timezone]
+              required: [email, password]
               properties:
-                name: { type: string }
-                code: { type: string }
-                timezone: { type: string, default: Asia/Kolkata }
-                phone: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
       responses:
-        "201":
-          description: Created
+        "200":
+          description: Authenticated session established
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Branch" }
+              schema: { $ref: "#/components/schemas/UserSummary" }
+        "401": { $ref: "#/components/responses/Problem" }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate active HTTP session and record audit event
+      responses:
+        "204": { description: Logged out }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Return currently authenticated user summary
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserSummary" }
+        "401": { $ref: "#/components/responses/Problem" }
+
+  /tenants:
+    get:
+      tags: [Tenant & Branches]
+      summary: List businesses where caller holds an active membership (GOS-001)
+      responses:
+        "200":
+          description: Tenant summaries
+    post:
+      tags: [Tenant & Branches]
+      summary: Create business, default HQ branch, and BUSINESS_OWNER membership atomically (GOS-001)
+      responses:
+        "201": { description: Business created }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/switch:
+    post:
+      tags: [Tenant & Branches]
+      summary: Validate membership and switch active session tenant
+      responses:
+        "200": { description: Active tenant switched }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}:
+    get:
+      tags: [Tenant & Branches]
+      summary: Get tenant details (requires active membership; NFR-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Tenant details }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/onboarding:
+    patch:
+      tags: [Tenant & Branches]
+      summary: Update business onboarding settings (BUSINESS_OWNER / BUSINESS_ADMIN)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Onboarding updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/branches:
+    get:
+      tags: [Tenant & Branches]
+      summary: List branches accessible to caller (GOS-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Branch list }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [Tenant & Branches]
+      summary: Create branch (BUSINESS_OWNER / BUSINESS_ADMIN)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Branch created }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/memberships:
+    get:
+      tags: [Tenant & Branches]
+      summary: List tenant memberships (BUSINESS_OWNER / BUSINESS_ADMIN)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Membership list }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [Tenant & Branches]
+      summary: Grant membership by email with anti-privilege-escalation checks (GOS-002)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Membership granted }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/memberships/{membershipId}:
+    patch:
+      tags: [Tenant & Branches]
+      summary: Update role/status with last-owner and privilege-escalation protection (GOS-002)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: membershipId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Membership updated }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/audit-logs:
+    get:
+      tags: [Tenant & Branches]
+      summary: List recent tenant security and business audit logs (NFR-008)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, default: 25, maximum: 100 } }
+      responses:
+        "200": { description: Recent audit entries }
         "403": { $ref: "#/components/responses/Problem" }
 
   /customers:
@@ -450,6 +563,12 @@ components:
               correlationId: { type: string }
 
   schemas:
+    UserSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
     OnboardingSummary:
       type: object
       properties:

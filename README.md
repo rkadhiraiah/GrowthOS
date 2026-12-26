@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 2 Complete & Verified (PG 17 healthy, Flyway `V1` applied, 12/12 backend incl. Testcontainers, 2/2 frontend, live proxy/CORS verified)  
-> Ready to start **Sprint 3: Authentication and Tenants** (`GOS-001`, `GOS-002`) — see [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md).
+> **Current Stage:** Sprint 3 Complete & Verified on `feature/sprint-3-auth-tenants` (Auth, HTTP-only sessions, CSRF, Tenant onboarding, RBAC, Audit logs; 17/17 backend incl. Testcontainers PG 17, 3/3 frontend)  
+> Ready to start **Sprint 4: CRM and Lead Management** (`GOS-003`, `GOS-008`) — see [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md).
 
 ---
 

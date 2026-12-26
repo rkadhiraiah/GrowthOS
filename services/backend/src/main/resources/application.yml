@@ -29,6 +29,14 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: GROWTHOS_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:true}
 
 management:
   endpoints:
