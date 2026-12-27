@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 3 Complete & Verified on `feature/sprint-3-auth-tenants` (Auth, HTTP-only sessions, CSRF, Tenant onboarding, RBAC, Audit logs; 17/17 backend incl. Testcontainers PG 17, 3/3 frontend)  
-> Ready to start **Sprint 4: CRM and Lead Management** (`GOS-003`, `GOS-008`) — see [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md).
+> **Current Stage:** Sprint 4 Complete & Verified on `feature/sprint-4-crm-leads` (Customers, Soft-Delete Archiving, Notes, Leads Pipeline, Assignments, Activities, Multi-Currency CRM Analytics, Flyway `V3` w/ composite FKs)  
+> Ready for **Sprint 5: WhatsApp Messaging** (`GOS-004`, `GOS-005`) — see [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md).
 
 ---
 
@@ -22,6 +22,7 @@ GrowthOS/
 ├── services/backend/         # Spring Boot 4.0.7 + Spring Modulith 2.0.10 + Flyway + Springdoc 3.1.1
 ├── infrastructure/           # docker/ (lightweight Compose), ci/, monitoring/, deployment/
 ├── docs/                     # assessment, product, market, architecture, security, development, devops, roadmap
+├── tests/e2e/                # Playwright Chromium E2E tests (sprint4-crm.spec.ts)
 ├── .github/                  # pull_request_template.md & workflows/ci.yml
 ├── README.md
 └── .gitignore

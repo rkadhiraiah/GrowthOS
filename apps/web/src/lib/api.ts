@@ -220,3 +220,232 @@ export const updateMembership = (
 
 export const listAuditLogs = (tenantId: string, limit = 25) =>
   request<AuditRecord[]>(`/tenants/${tenantId}/audit-logs?limit=${limit}`);
+
+// === Sprint 4: CRM & Lead Management ===
+
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface Customer {
+  id: string;
+  tenantId: string;
+  firstName: string;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  companyName: string | null;
+  source: string | null;
+  status: 'ACTIVE' | 'ARCHIVED';
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
+
+export interface CustomerNote {
+  id: string;
+  customerId: string;
+  authorUserId: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'PROPOSAL' | 'WON' | 'LOST';
+
+export interface Lead {
+  id: string;
+  tenantId: string;
+  customerId: string | null;
+  customerName: string | null;
+  title: string;
+  description: string | null;
+  status: LeadStatus;
+  source: string | null;
+  estimatedValue: number | null;
+  currency: string;
+  assignedTo: string | null;
+  assigneeName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+}
+
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  activityType: string;
+  actorUserId: string;
+  actorName: string;
+  summary: string;
+  previousValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+
+export interface LeadAssignmentRecord {
+  id: string;
+  leadId: string;
+  previousAssigneeId: string | null;
+  previousAssigneeName: string | null;
+  newAssigneeId: string | null;
+  newAssigneeName: string | null;
+  assignedByUserId: string;
+  assignedByName: string;
+  createdAt: string;
+}
+
+export interface AssigneeOption {
+  userId: string;
+  email: string;
+  fullName: string;
+  roleCode: string;
+}
+
+export interface CrmSummary {
+  totalCustomers: number;
+  activeCustomers: number;
+  totalLeads: number;
+  leadsByStatus: Record<LeadStatus, number>;
+  wonLeads: number;
+  lostLeads: number;
+  openPipelineByCurrency: { currency: string; amount: number }[];
+  conversionRatePercent: number;
+}
+
+function buildQuery(params: Record<string, string | number | boolean | undefined>) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') qs.set(k, String(v));
+  });
+  const str = qs.toString();
+  return str ? `?${str}` : '';
+}
+
+export const fetchCrmSummary = (tenantId: string) =>
+  request<CrmSummary>(`/tenants/${tenantId}/crm/summary`);
+
+export const listAssignees = (tenantId: string) =>
+  request<AssigneeOption[]>(`/tenants/${tenantId}/crm/assignees`);
+
+export const listCustomers = (
+  tenantId: string,
+  params: { q?: string; status?: string; source?: string; page?: number; size?: number } = {},
+) => request<PageResponse<Customer>>(`/tenants/${tenantId}/crm/customers${buildQuery(params)}`);
+
+export const createCustomer = (
+  tenantId: string,
+  payload: {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    companyName?: string;
+    source?: string;
+  },
+) => request<Customer>(`/tenants/${tenantId}/crm/customers`, { method: 'POST', body: JSON.stringify(payload) });
+
+export const updateCustomer = (
+  tenantId: string,
+  customerId: string,
+  payload: {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    companyName?: string;
+    source?: string;
+  },
+) =>
+  request<Customer>(`/tenants/${tenantId}/crm/customers/${customerId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const archiveCustomer = (tenantId: string, customerId: string) =>
+  request<Customer>(`/tenants/${tenantId}/crm/customers/${customerId}/archive`, { method: 'POST' });
+
+export const listCustomerNotes = (tenantId: string, customerId: string, page = 0, size = 20) =>
+  request<PageResponse<CustomerNote>>(
+    `/tenants/${tenantId}/crm/customers/${customerId}/notes${buildQuery({ page, size })}`,
+  );
+
+export const addCustomerNote = (tenantId: string, customerId: string, body: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+
+export const editCustomerNote = (tenantId: string, customerId: string, noteId: string, body: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes/${noteId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+
+export const archiveCustomerNote = (tenantId: string, customerId: string, noteId: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes/${noteId}/archive`, {
+    method: 'POST',
+  });
+
+export const listLeads = (
+  tenantId: string,
+  params: { q?: string; status?: string; assigneeId?: string; source?: string; page?: number; size?: number } = {},
+) => request<PageResponse<Lead>>(`/tenants/${tenantId}/crm/leads${buildQuery(params)}`);
+
+export const createLead = (
+  tenantId: string,
+  payload: {
+    customerId?: string;
+    title: string;
+    description?: string;
+    source?: string;
+    estimatedValue?: number;
+    currency?: string;
+    assignedTo?: string;
+  },
+) => request<Lead>(`/tenants/${tenantId}/crm/leads`, { method: 'POST', body: JSON.stringify(payload) });
+
+export const updateLead = (
+  tenantId: string,
+  leadId: string,
+  payload: {
+    customerId?: string;
+    title: string;
+    description?: string;
+    source?: string;
+    estimatedValue?: number;
+    currency?: string;
+  },
+) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const changeLeadStatus = (tenantId: string, leadId: string, status: LeadStatus) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const assignLead = (tenantId: string, leadId: string, assigneeUserId: string | null) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}/assign`, {
+    method: 'PATCH',
+    body: JSON.stringify({ assigneeUserId }),
+  });
+
+export const listLeadActivities = (tenantId: string, leadId: string, page = 0, size = 20) =>
+  request<PageResponse<LeadActivity>>(
+    `/tenants/${tenantId}/crm/leads/${leadId}/activities${buildQuery({ page, size })}`,
+  );
+
+export const listLeadAssignments = (tenantId: string, leadId: string, page = 0, size = 20) =>
+  request<PageResponse<LeadAssignmentRecord>>(
+    `/tenants/${tenantId}/crm/leads/${leadId}/assignments${buildQuery({ page, size })}`,
+  );
