@@ -34,3 +34,10 @@
 
 ## 3. Honesty Rule
 Never fabricate test execution results or mark an external integration tested when only a mock adapter ran. Clearly label test reports as `UNIT`, `MOCK_ADAPTER`, `TESTCONTAINERS`, or `LIVE_SANDBOX`.
+
+## 4. Sprint 4 Verified Coverage
+- **Unit (`UNIT`):** `LeadStatusTest`, `CustomerServiceTest`, `LeadServiceTest`, `RoleCodeTest`, `ProfileSafetyGuardTest`, `TenantContextHolderTest`, `CrmViews.test.tsx` (5 tests incl. lead editing & closed-lead guard), `App.test.tsx` (3 tests).
+- **Architecture:** `ModularityTests` (`ApplicationModules.verify()`).
+- **Database & Security Integration (`TESTCONTAINERS`, PG 17):** `FlywayMigrationIntegrationTest` (`V1`–`V3` composite FKs & constraints), `Sprint3AuthTenantIntegrationTest`, `Sprint4CrmIntegrationTest` (full E2E opportunity workflow, DB composite FK cross-tenant rejection, assignment validation, idempotency, archive guards, multi-currency summary, RBAC & audit trail).
+- **Browser End-to-End (`E2E`, Playwright Chromium):** `tests/e2e/sprint4-crm.spec.ts` (**1/1 passed** in 11.3s against live backend + ephemeral PG 17 + Vite dev server: auth -> onboarding -> customer -> note -> lead edit -> `WON` -> closed-lead guard -> CRM dashboard metrics).
+- **Not yet run in Sprint 4:** Remote GitHub Actions CI/Gitleaks (pending authorization to push).

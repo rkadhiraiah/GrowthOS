@@ -58,12 +58,19 @@ erDiagram
 - `memberships`: `id`, `tenant_id`, `user_id`, `role_code`, `branch_scope_json` (`ALL` or array of branch IDs), `status`, UNIQUE `(tenant_id, user_id)`
 - `audit_logs`: `id`, `tenant_id` (nullable only for platform-level events), `actor_type` (`USER`/`AI_AGENT`/`SYSTEM`), `actor_id`, `action`, `resource_type`, `resource_id`, `metadata_json` (masked PII), `ip_hash`, `created_at` *(append-only)*
 
-### V2 — CRM, Leads, Consent & Custom Fields (`crm`)
-- `customers`: `id`, `tenant_id`, `e164_phone`, `full_name`, `email`, `primary_branch_id`, `tags_json`, `custom_fields_json`, `erased_at`, UNIQUE `(tenant_id, e164_phone)`
-- `consent_records`: `id`, `tenant_id`, `customer_id`, `channel` (`WHATSAPP`/`SMS`/`EMAIL`), `category` (`MARKETING`/`UTILITY`), `status` (`OPTED_IN`/`OPTED_OUT`/`REVOKED`), `source`, `notice_version`, `recorded_at`, `proof_json`
-- `leads`: `id`, `tenant_id`, `customer_id`, `branch_id`, `stage` (`NEW`/`CONTACTED`/`QUALIFIED`/`BOOKED`/`WON`/`LOST`), `source_channel`, `attribution_campaign_id`, `referral_click_id`, `assigned_user_id`, `estimated_value_minor`, `custom_fields_json`
-- `crm_activities`: `id`, `tenant_id`, `customer_id`, `lead_id`, `type` (`NOTE`/`TASK`/`STAGE_CHANGE`/`SYSTEM`), `body`, `due_at`, `completed_at`, `created_by`
-- `custom_field_definitions`: `id`, `tenant_id`, `entity_type` (`CUSTOMER`/`LEAD`), `field_key`, `label`, `data_type`, `options_json`, `is_required`, UNIQUE `(tenant_id, entity_type, field_key)`
+### V3 — CRM & Lead Management (`crm` — Implemented in Sprint 4)
+*(Composite `(tenant_id, id)` foreign keys enforce cross-tenant integrity directly inside PostgreSQL.)*
+- `customers`: `id`, `tenant_id`, `first_name`, `last_name`, `email`, `phone`, `company_name`, `source`, `status` (`ACTIVE`/`ARCHIVED`), `created_at`, `updated_at`, `archived_at`
+  - `UNIQUE (tenant_id, id)` · partial unique indexes on `(tenant_id, LOWER(email))` and `(tenant_id, phone)` where active
+  - `CHECK` sync between `status` and `archived_at`
+- `leads`: `id`, `tenant_id`, `customer_id` (nullable, composite FK -> `customers(tenant_id, id)`), `title`, `description`, `status` (`NEW`/`CONTACTED`/`QUALIFIED`/`PROPOSAL`/`WON`/`LOST`), `source`, `estimated_value NUMERIC(14,2)`, `currency CHAR(3)`, `assigned_to` (FK -> `users(id)`), `created_at`, `updated_at`, `closed_at`
+  - `UNIQUE (tenant_id, id)` · `CHECK` non-negative value · `CHECK` sync between `WON`/`LOST` and `closed_at`
+- `customer_notes`: `id`, `tenant_id`, `customer_id` (composite FK -> `customers(tenant_id, id)`), `author_user_id`, `body`, `created_at`, `updated_at`, `archived_at`
+- `lead_activities`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `activity_type` (`LEAD_CREATED`/`LEAD_UPDATED`/`STATUS_CHANGED`/`ASSIGNEE_CHANGED`/`LEAD_CLOSED`), `actor_user_id`, `summary`, `previous_value`, `new_value`, `metadata_json`, `created_at`
+- `lead_assignment_history`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `previous_assignee_id`, `new_assignee_id`, `assigned_by_user_id`, `created_at`
+
+### Upcoming Migrations (Planned Sprints 5+)
+*(Note: Consent records, service catalogue, bookings, WhatsApp messaging, campaigns, outbox, and AI tables follow in Sprints 5–9.)*
 
 ### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
 - `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`
