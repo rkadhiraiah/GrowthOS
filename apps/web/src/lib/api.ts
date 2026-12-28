@@ -449,3 +449,261 @@ export const listLeadAssignments = (tenantId: string, leadId: string, page = 0, 
   request<PageResponse<LeadAssignmentRecord>>(
     `/tenants/${tenantId}/crm/leads/${leadId}/assignments${buildQuery({ page, size })}`,
   );
+
+// === Sprint 5: WhatsApp Business Integration & Consent ===
+
+export type ChannelProvider = 'MOCK_WHATSAPP' | 'META_CLOUD';
+export type ChannelStatus = 'ACTIVE' | 'PAUSED' | 'DISCONNECTED';
+export type ConversationStatus = 'OPEN' | 'PENDING' | 'HANDED_OFF' | 'RESOLVED';
+export type MessageDirection = 'INBOUND' | 'OUTBOUND';
+export type MessageType = 'TEXT' | 'TEMPLATE' | 'INTERACTIVE';
+export type MessageCategory = 'SERVICE' | 'UTILITY' | 'MARKETING' | 'AUTHENTICATION';
+export type ConsentCategory = 'MARKETING' | 'UTILITY';
+export type ConsentChannel = 'WHATSAPP' | 'SMS' | 'EMAIL';
+export type MessageDeliveryStatus = 'QUEUED' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED';
+export type ConsentStatus = 'OPTED_IN' | 'WITHDRAWN' | 'OPTED_OUT';
+
+export interface WhatsAppChannel {
+  id: string;
+  channelKey: string;
+  provider: ChannelProvider;
+  displayName: string;
+  wabaId: string | null;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  apiVersion: string | null;
+  hasAccessToken: boolean;
+  hasAppSecret: boolean;
+  autoCreateLead: boolean;
+  status: ChannelStatus;
+  mockMode: boolean;
+  createdAt: string;
+}
+
+export interface Conversation {
+  id: string;
+  channelConnectionId: string;
+  channelName: string;
+  provider: ChannelProvider;
+  customerId: string;
+  customerName: string;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  leadId: string | null;
+  status: ConversationStatus;
+  lastCustomerMessageAt: string | null;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  unreadCount: number;
+  withinServiceWindow: boolean;
+  marketingConsentActive: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  direction: MessageDirection;
+  providerMessageId: string | null;
+  messageType: MessageType;
+  category: MessageCategory;
+  templateName: string | null;
+  bodyText: string | null;
+  status: MessageDeliveryStatus;
+  errorCode: string | null;
+  errorMessage: string | null;
+  sentByUserId: string | null;
+  createdAt: string;
+}
+
+export interface MessageTemplate {
+  id: string;
+  channelConnectionId: string;
+  templateName: string;
+  language: string;
+  category: MessageCategory;
+  bodyTemplate: string;
+  approvalStatus: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  estimatedUnitCostMinor: number;
+  currency: string;
+}
+
+export interface CustomerConsent {
+  id: string;
+  customerId: string;
+  customerName: string;
+  channel: string;
+  category: MessageCategory;
+  status: ConsentStatus;
+  suppressed: boolean;
+  source: string;
+  evidenceNote: string | null;
+  recordedByUserId: string | null;
+  recordedAt: string;
+}
+
+export interface CurrencyCostTotal {
+  currency: string;
+  totalMinor: number;
+  estimated: boolean;
+}
+
+export interface MessagingSummary {
+  activeChannels: number;
+  openConversations: number;
+  handedOffConversations: number;
+  inboundMessages: number;
+  outboundMessages: number;
+  deliveredMessages: number;
+  failedMessages: number;
+  suppressedMarketingContacts: number;
+  estimatedCostByCurrency: CurrencyCostTotal[];
+}
+
+export const fetchMessagingSummary = (tenantId: string) =>
+  request<MessagingSummary>(`/tenants/${tenantId}/messaging/summary`);
+
+export const listWhatsAppChannels = (tenantId: string) =>
+  request<WhatsAppChannel[]>(`/tenants/${tenantId}/messaging/channels`);
+
+export const createWhatsAppChannel = (
+  tenantId: string,
+  payload: {
+    channelKey: string;
+    provider: ChannelProvider;
+    displayName: string;
+    wabaId?: string;
+    phoneNumberId: string;
+    displayPhone?: string;
+    apiVersion?: string;
+    accessToken?: string;
+    appSecret?: string;
+    verifyToken?: string;
+    autoCreateLead?: boolean;
+  },
+) =>
+  request<WhatsAppChannel>(`/tenants/${tenantId}/messaging/channels`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateWhatsAppChannel = (
+  tenantId: string,
+  channelId: string,
+  payload: {
+    displayName?: string;
+    status?: ChannelStatus;
+    autoCreateLead?: boolean;
+    accessToken?: string;
+    appSecret?: string;
+  },
+) =>
+  request<WhatsAppChannel>(`/tenants/${tenantId}/messaging/channels/${channelId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const simulateMockInboundMessage = (
+  tenantId: string,
+  channelId: string,
+  payload: { fromPhone: string; senderName?: string; textBody: string },
+) =>
+  request<ChatMessage>(`/tenants/${tenantId}/messaging/channels/${channelId}/simulate-inbound`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listConversations = (
+  tenantId: string,
+  params: { status?: string; page?: number; size?: number } = {},
+) =>
+  request<PageResponse<Conversation>>(
+    `/tenants/${tenantId}/messaging/conversations${buildQuery(params)}`,
+  );
+
+export const getConversation = (tenantId: string, conversationId: string) =>
+  request<Conversation>(`/tenants/${tenantId}/messaging/conversations/${conversationId}`);
+
+export const updateConversationStatus = (
+  tenantId: string,
+  conversationId: string,
+  status: ConversationStatus,
+) =>
+  request<Conversation>(`/tenants/${tenantId}/messaging/conversations/${conversationId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const listMessages = (
+  tenantId: string,
+  conversationId: string,
+  page = 0,
+  size = 50,
+) =>
+  request<PageResponse<ChatMessage>>(
+    `/tenants/${tenantId}/messaging/conversations/${conversationId}/messages${buildQuery({ page, size })}`,
+  );
+
+export const sendConversationMessage = (
+  tenantId: string,
+  conversationId: string,
+  payload: {
+    messageType: MessageType;
+    category: MessageCategory;
+    bodyText?: string;
+    templateName?: string;
+    templateLanguage?: string;
+  },
+  idempotencyKey?: string,
+) =>
+  request<ChatMessage>(`/tenants/${tenantId}/messaging/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+
+export const listMessageTemplates = (tenantId: string) =>
+  request<MessageTemplate[]>(`/tenants/${tenantId}/messaging/templates`);
+
+export const createMessageTemplate = (
+  tenantId: string,
+  payload: {
+    channelConnectionId: string;
+    templateName: string;
+    language?: string;
+    category: MessageCategory;
+    bodyTemplate: string;
+    approvalStatus?: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+    estimatedUnitCostMinor?: number;
+    currency?: string;
+  },
+) =>
+  request<MessageTemplate>(`/tenants/${tenantId}/messaging/templates`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listConsents = (tenantId: string, page = 0, size = 20) =>
+  request<PageResponse<CustomerConsent>>(
+    `/tenants/${tenantId}/messaging/consents${buildQuery({ page, size })}`,
+  );
+
+export const recordCustomerConsent = (
+  tenantId: string,
+  payload: {
+    customerId: string;
+    channel: string;
+    category: MessageCategory;
+    status: ConsentStatus;
+    source: string;
+    evidenceNote?: string;
+  },
+) =>
+  request<CustomerConsent>(`/tenants/${tenantId}/messaging/consents`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listCustomerConsentHistory = (tenantId: string, customerId: string) =>
+  request<CustomerConsent[]>(
+    `/tenants/${tenantId}/messaging/customers/${customerId}/consents/history`,
+  );

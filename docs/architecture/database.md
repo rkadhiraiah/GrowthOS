@@ -69,8 +69,25 @@ erDiagram
 - `lead_activities`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `activity_type` (`LEAD_CREATED`/`LEAD_UPDATED`/`STATUS_CHANGED`/`ASSIGNEE_CHANGED`/`LEAD_CLOSED`), `actor_user_id`, `summary`, `previous_value`, `new_value`, `metadata_json`, `created_at`
 - `lead_assignment_history`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `previous_assignee_id`, `new_assignee_id`, `assigned_by_user_id`, `created_at`
 
-### Upcoming Migrations (Planned Sprints 5+)
-*(Note: Consent records, service catalogue, bookings, WhatsApp messaging, campaigns, outbox, and AI tables follow in Sprints 5–9.)*
+### V4 — WhatsApp Messaging, Consent & Usage (`messaging` — Implemented in Sprint 5)
+*(8 tables; UUID PKs, composite `(tenant_id, id)` unique & FK constraints, partial unique indexes for idempotency, retention timestamps.)*
+- `channel_connections`: `id`, `tenant_id`, `channel_key` (UNIQUE), `provider` (`MOCK_WHATSAPP`/`META_CLOUD`), `display_name`, `waba_id`, `phone_number_id`, `display_phone`, `api_version`, `encrypted_access_token`, `encrypted_app_secret`, `verify_token_hash`, `auto_create_lead`, `status` (`ACTIVE`/`PAUSED`/`DISCONNECTED`), `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · `UNIQUE (provider, phone_number_id)`
+- `conversations`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `customer_id` (composite FK -> `customers`), `lead_id` (nullable, composite FK -> `leads`), `status` (`OPEN`/`PENDING`/`RESOLVED`/`HANDED_OFF`), `last_customer_message_at`, `last_message_at`, `last_message_preview`, `unread_count`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · `UNIQUE (tenant_id, channel_connection_id, customer_id)`
+- `messages`: `id`, `tenant_id`, `conversation_id` (composite FK -> `conversations`), `direction` (`INBOUND`/`OUTBOUND`), `provider_message_id`, `message_type` (`TEXT`/`TEMPLATE`/`INTERACTIVE`/`MEDIA`), `category` (`SERVICE`/`UTILITY`/`MARKETING`/`AUTHENTICATION`), `template_name`, `body_text`, `status` (`QUEUED`/`SENT`/`DELIVERED`/`READ`/`FAILED`), `error_code`, `error_message`, `idempotency_key`, `sent_by_user_id`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · partial unique indexes on `(tenant_id, provider_message_id)` and `(tenant_id, idempotency_key)` where not null
+- `message_delivery_events`: `id`, `tenant_id`, `message_id` (composite FK -> `messages`), `status`, `event_timestamp`, `error_code`, `error_message`, `created_at` *(append-only)*
+- `webhook_events`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `idempotency_key`, `event_type` (`MESSAGE`/`STATUS`/`OTHER`), `signature_valid`, `processing_status`, `payload_sha256 CHAR(64)`, `error_summary`, `received_at`, `retention_until`
+  - `UNIQUE (channel_connection_id, idempotency_key)`
+- `customer_consents`: `id`, `tenant_id`, `customer_id` (composite FK -> `customers`), `channel` (`WHATSAPP`/`SMS`/`EMAIL`), `category` (`MARKETING`/`UTILITY`), `status` (`OPTED_IN`/`OPTED_OUT`/`WITHDRAWN`), `suppressed`, `source`, `evidence_note`, `recorded_by_user_id`, `recorded_at` *(append-only)*
+- `message_templates`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `template_name`, `language`, `category` (`MARKETING`/`UTILITY`/`AUTHENTICATION`), `body_template`, `approval_status` (`DRAFT`/`PENDING`/`APPROVED`/`REJECTED`), `estimated_unit_cost_minor`, `currency CHAR(3)`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, channel_connection_id, template_name, language)`
+- `messaging_usage`: `id`, `tenant_id`, `message_id` (composite FK -> `messages`), `channel_connection_id` (composite FK -> `channel_connections`), `category`, `direction`, `estimated_cost_minor`, `currency CHAR(3)`, `is_estimated`, `recorded_at`
+  - `UNIQUE (tenant_id, message_id)`
+
+### Upcoming Migrations (Planned Sprints 6+)
+*(Note: Service catalogue, bookings, broadcasts, advertising, outbox, and AI tables follow in Sprints 6–9.)*
 
 ### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
 - `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`

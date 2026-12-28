@@ -568,43 +568,161 @@ paths:
         - { name: channelKey, in: path, required: true, schema: { type: string } }
         - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
       responses:
-        "200": { description: Accepted durably }
+        "200": { description: Processed or deduplicated safely }
         "401": { description: Invalid HMAC signature }
 
-  /conversations:
+  /tenants/{tenantId}/messaging/channels:
     get:
       tags: [WhatsApp & Inbox]
-      summary: List shared inbox conversations (GOS-005)
-      responses:
-        "200": { description: Paginated conversations }
-
-  /conversations/{conversationId}/messages:
-    get:
-      tags: [WhatsApp & Inbox]
-      summary: List messages in conversation (GOS-005)
+      summary: List connected WhatsApp channels (secrets never returned)
       parameters:
-        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Message thread }
+        "200": { description: Channel connections }
+        "403": { $ref: "#/components/responses/Problem" }
     post:
       tags: [WhatsApp & Inbox]
-      summary: Send outbound reply respecting 24h service window (GOS-005, CMP-004)
+      summary: Connect a MOCK_WHATSAPP or META_CLOUD channel (manager only)
       parameters:
-        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [messageType]
-              properties:
-                messageType: { type: string, enum: [TEXT, TEMPLATE, INTERACTIVE] }
-                textBody: { type: string }
-                templateName: { type: string }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "202": { description: Queued for outbound delivery }
-        "422": { $ref: "#/components/responses/Problem" }
+        "201": { description: Channel created }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/channels/{channelId}:
+    patch:
+      tags: [WhatsApp & Inbox]
+      summary: Update channel display name, status, autoCreateLead, or rotate secrets
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: channelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Channel updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/channels/{channelId}/simulate-inbound:
+    post:
+      tags: [Dev Simulator]
+      summary: Simulate inbound WhatsApp message on a MOCK_WHATSAPP channel (disabled in prod)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: channelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Simulated inbound persisted }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated tenant WhatsApp conversations (GOS-005)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, PENDING, HANDED_OFF, RESOLVED] } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated conversations }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Get conversation details with customer context and 24h window flag
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Conversation detail }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}/status:
+    patch:
+      tags: [WhatsApp & Inbox]
+      summary: Update conversation status (OPEN/PENDING/HANDED_OFF/RESOLVED)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}/messages:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated messages in a conversation (GOS-005)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+      responses:
+        "200": { description: Paginated message thread }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Send outbound WhatsApp message respecting 24h window, approved templates, and marketing consent
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      responses:
+        "201": { description: Message dispatched or failed safely with provider error metadata }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/templates:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List tenant WhatsApp message templates
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Template list }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Create WhatsApp message template (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Template created }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/consents:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated append-only customer consent audit records (CMP-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Consent audit records }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Record customer opt-in, withdrawal, or opt-out event (CMP-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Consent event recorded }
+
+  /tenants/{tenantId}/messaging/customers/{customerId}/consents/history:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Get full consent history for a specific customer
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Customer consent history }
+
+  /tenants/{tenantId}/messaging/summary:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Real database-aggregated messaging summary with estimated cost by currency
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Messaging summary metrics }
 
   /analytics/overview:
     get:

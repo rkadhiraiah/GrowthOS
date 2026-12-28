@@ -12,6 +12,9 @@ interface CustomerRepository extends JpaRepository<CustomerEntity, UUID>, JpaSpe
 
     Optional<CustomerEntity> findByTenantIdAndId(UUID tenantId, UUID id);
 
+    @Query("SELECT c FROM CustomerEntity c WHERE c.tenantId = :tenantId AND c.phone = :phone AND c.archivedAt IS NULL")
+    Optional<CustomerEntity> findActiveByTenantIdAndPhone(@Param("tenantId") UUID tenantId, @Param("phone") String phone);
+
     @Query("SELECT COUNT(c) FROM CustomerEntity c WHERE c.tenantId = :tenantId")
     long countAllByTenant(@Param("tenantId") UUID tenantId);
 

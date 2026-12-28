@@ -12,9 +12,9 @@
 | :--- | :--- | :---: | :---: | :--- |
 | `GOS-001` | Multi-tenant business onboarding | MVP | `P0` | `FR-001`, `FR-002` |
 | `GOS-002` | Authentication and authorization | MVP | `P0` | `FR-011`, `SEC-001`, `SEC-002` |
-| `GOS-003` | Customer CRM | MVP (Implemented S4) | `P0` | `FR-007`, `CMP-001` (consent deferred to S5 w/ WA) |
-| `GOS-004` | WhatsApp Business integration | MVP | `P0` | `FR-003`, `SEC-003`, `SEC-004` |
-| `GOS-005` | Shared messaging inbox | MVP | `P0` | `FR-004`, `CMP-004` |
+| `GOS-003` | Customer CRM | MVP (Implemented S4) | `P0` | `FR-007`, `CMP-001` (consent implemented S5) |
+| `GOS-004` | WhatsApp Business integration | MVP (Implemented S5) | `P0` | `FR-003`, `SEC-003`, `SEC-004` |
+| `GOS-005` | Shared messaging inbox | MVP (Implemented S5) | `P0` | `FR-004`, `CMP-004` |
 | `GOS-006` | Service catalogue | MVP | `P0` | `FR-005` |
 | `GOS-007` | Appointment booking | MVP | `P0` | `FR-006` |
 | `GOS-008` | Lead management | MVP (Implemented S4) | `P0` | `FR-007` |

@@ -36,18 +36,19 @@ import WorkspacePanel from './features/tenant/WorkspacePanel';
 import CrmDashboardView from './features/crm/CrmDashboardView';
 import CustomersView from './features/crm/CustomersView';
 import LeadsView from './features/crm/LeadsView';
+import MessagingView from './features/messaging/MessagingView';
 
-type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'workspace';
+type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'workspace';
 
 const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'leads', label: 'Leads', icon: Target },
+  { id: 'conversations', label: 'Conversations', icon: MessageSquare },
   { id: 'workspace', label: 'Workspace & Team', icon: LayoutDashboard },
 ];
 
 const UPCOMING_NAV = [
-  { label: 'Conversations', icon: MessageSquare, status: 'Sprint 5' },
   { label: 'Services & Bookings', icon: CalendarDays, status: 'Sprint 6' },
   { label: 'AI Agents & Approvals', icon: Bot, status: 'Sprint 7' },
 ];
@@ -108,7 +109,8 @@ export default function App() {
     setShowNewBusiness(false);
     // Drop all cached tenant-scoped queries on workspace switch (NFR-001).
     ['branches', 'memberships', 'audit-logs', 'crm-summary', 'crm-customers', 'crm-customers-options',
-      'crm-customer-notes', 'crm-leads', 'crm-lead-activities', 'crm-lead-assignments', 'crm-assignees']
+      'crm-customer-notes', 'crm-leads', 'crm-lead-activities', 'crm-lead-assignments', 'crm-assignees',
+      'wa-channels', 'wa-conversations', 'wa-messages', 'wa-templates', 'wa-consents', 'wa-summary']
       .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
@@ -217,7 +219,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 4 · CRM & Lead Management'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 5 · WhatsApp Business Integration'}
               </p>
             </div>
           </div>
@@ -284,6 +286,8 @@ export default function App() {
               <CustomersView tenant={activeTenant} user={user} />
             ) : activeTab === 'leads' ? (
               <LeadsView tenant={activeTenant} />
+            ) : activeTab === 'conversations' ? (
+              <MessagingView tenant={activeTenant} />
             ) : (
               <WorkspacePanel
                 tenant={activeTenant}

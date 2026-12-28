@@ -42,12 +42,12 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void appliesV1ToV3MigrationsAndCreatesExpectedTablesAndConstraints() {
+    void appliesV1ToV4MigrationsAndCreatesExpectedTablesAndConstraints() {
         Integer appliedCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3') AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success = TRUE",
                 Integer.class
         );
-        assertThat(appliedCount).isEqualTo(3);
+        assertThat(appliedCount).isEqualTo(4);
 
         List<String> tables = jdbcTemplate.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
@@ -55,17 +55,20 @@ class FlywayMigrationIntegrationTest {
         );
         assertThat(tables).contains(
                 "tenants", "branches", "users", "memberships", "audit_logs", "flyway_schema_history",
-                "customers", "leads", "customer_notes", "lead_activities", "lead_assignment_history"
+                "customers", "leads", "customer_notes", "lead_activities", "lead_assignment_history",
+                "channel_connections", "conversations", "messages", "message_delivery_events",
+                "webhook_events", "customer_consents", "message_templates", "messaging_usage"
         );
 
-        Integer v3Constraints = jdbcTemplate.queryForObject(
+        Integer v3v4Constraints = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.table_constraints " +
                         "WHERE table_schema = 'public' AND constraint_name IN " +
                         "('uq_customers_tenant_id', 'uq_leads_tenant_id', 'fk_leads_tenant_customer', " +
-                        "'fk_customer_notes_tenant_customer', 'fk_lead_activities_tenant_lead', 'fk_lead_assignments_tenant_lead')",
+                        "'fk_conversations_channel', 'fk_conversations_customer', 'fk_messages_conversation', " +
+                        "'fk_customer_consents_customer', 'fk_webhook_events_channel')",
                 Integer.class
         );
-        assertThat(v3Constraints).isEqualTo(6);
+        assertThat(v3v4Constraints).isEqualTo(8);
     }
 
     @Test
