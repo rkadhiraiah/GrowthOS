@@ -86,8 +86,24 @@ erDiagram
 - `messaging_usage`: `id`, `tenant_id`, `message_id` (composite FK -> `messages`), `channel_connection_id` (composite FK -> `channel_connections`), `category`, `direction`, `estimated_cost_minor`, `currency CHAR(3)`, `is_estimated`, `recorded_at`
   - `UNIQUE (tenant_id, message_id)`
 
-### Upcoming Migrations (Planned Sprints 6+)
-*(Note: Service catalogue, bookings, broadcasts, advertising, outbox, and AI tables follow in Sprints 6–9.)*
+### V5 — Service Catalogue, Resource Availability & Bookings (`booking` — Implemented in Sprint 6)
+*(11 tables + `btree_gist` extension; UUID PKs, composite `(tenant_id, id)` & `(tenant_id, branch_id, id)` FKs, GiST exclusion constraint preventing concurrent double-booking.)*
+- `service_categories`: `id`, `tenant_id`, `name`, `description`, `sort_order`, `active`, `created_at`, `updated_at`, `archived_at` · `UNIQUE (tenant_id, id)` · partial unique active name
+- `services`: `id`, `tenant_id`, `category_id` (composite FK -> `service_categories`), `name`, `description`, `duration_minutes` (`CHECK 1..1440`), `buffer_minutes` (`CHECK 0..240`), `price_minor_units` (`CHECK >= 0`), `currency CHAR(3)`, `active`, `created_at`, `updated_at`, `archived_at`
+- `service_branch_availability`: `(tenant_id, service_id, branch_id)` PK, `available`, `override_price_minor_units` (`CHECK >= 0`)
+- `branch_operating_hours`: `id`, `tenant_id`, `branch_id`, `day_of_week` (`1..7`), `open_time`, `close_time`, `is_closed` · `UNIQUE (tenant_id, branch_id, day_of_week)`
+- `staff_resources`: `id`, `tenant_id`, `branch_id` (composite FK -> `branches`), `user_id` (nullable FK -> `users`), `name`, `role_title`, `active`, `created_at`, `updated_at`, `archived_at` · `UNIQUE (tenant_id, branch_id, id)`
+- `resource_services`: `(tenant_id, resource_id, service_id)` PK *(service eligibility mapping)*
+- `resource_availability`: `id`, `tenant_id`, `resource_id`, `day_of_week` (`1..7`), `start_time`, `end_time`, `slot_interval_minutes` (`5..240`), `active`
+- `resource_time_off`: `id`, `tenant_id`, `resource_id`, `start_at`, `end_at` (`CHECK end_at > start_at`), `reason`, `created_by_user_id`
+- `bookings`: `id`, `tenant_id`, `branch_id`, `customer_id`, `service_id`, `resource_id` (composite FK `(tenant_id, branch_id, resource_id)` -> `staff_resources`), `booking_ref`, `start_at`, `end_at`, `status` (`PENDING`/`CONFIRMED`/`COMPLETED`/`CANCELLED`/`NO_SHOW`), `price_minor_units`, `currency CHAR(3)`, `notes`, `idempotency_key`, `created_by_user_id`
+  - Partial `UNIQUE (tenant_id, idempotency_key)` where not null
+  - **`EXCLUDE USING gist (tenant_id WITH =, resource_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED'))`** (`ex_bookings_no_overlap`)
+- `booking_status_history`: append-only status transitions (`previous_status`, `new_status`, `actor_user_id`, `reason`, `created_at`)
+- `booking_reschedule_history`: append-only reschedule log (`previous/new resource_id`, `start_at`, `end_at`, `actor_user_id`, `reason`, `created_at`)
+
+### Upcoming Migrations (Planned Sprints 7+)
+*(Note: Agentic AI tables, broadcasts, advertising, and automation outbox follow in Sprints 7–9.)*
 
 ### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
 - `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`

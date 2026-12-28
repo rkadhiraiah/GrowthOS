@@ -1,6 +1,7 @@
 package com.growthos.shared.web;
 
 import org.slf4j.MDC;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +50,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail handleIllegalState(IllegalStateException ex) {
         return problem(HttpStatus.CONFLICT, "Operation Conflict", "The request could not be completed in the current state.");
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ProblemDetail handleDataAccess(DataAccessException ex) {
+        Throwable cur = ex;
+        while (cur != null) {
+            String msg = cur.getMessage();
+            if (msg != null && (msg.contains("ex_bookings_no_overlap")
+                    || msg.contains("exclusion constraint")
+                    || msg.contains("duplicate key value"))) {
+                return problem(HttpStatus.CONFLICT, "Conflict", "The requested resource or slot conflicts with an existing record.");
+            }
+            if (cur instanceof java.sql.SQLException sqlEx
+                    && ("23P01".equals(sqlEx.getSQLState()) || "23505".equals(sqlEx.getSQLState()))) {
+                return problem(HttpStatus.CONFLICT, "Conflict", "The requested resource or slot conflicts with an existing record.");
+            }
+            cur = cur.getCause();
+        }
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Error", "An unexpected error occurred.");
     }
 
     @ExceptionHandler(Exception.class)

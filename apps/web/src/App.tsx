@@ -37,19 +37,20 @@ import CrmDashboardView from './features/crm/CrmDashboardView';
 import CustomersView from './features/crm/CustomersView';
 import LeadsView from './features/crm/LeadsView';
 import MessagingView from './features/messaging/MessagingView';
+import BookingView from './features/booking/BookingView';
 
-type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'workspace';
+type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'workspace';
 
 const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'leads', label: 'Leads', icon: Target },
   { id: 'conversations', label: 'Conversations', icon: MessageSquare },
+  { id: 'bookings', label: 'Services & Bookings', icon: CalendarDays },
   { id: 'workspace', label: 'Workspace & Team', icon: LayoutDashboard },
 ];
 
 const UPCOMING_NAV = [
-  { label: 'Services & Bookings', icon: CalendarDays, status: 'Sprint 6' },
   { label: 'AI Agents & Approvals', icon: Bot, status: 'Sprint 7' },
 ];
 
@@ -110,7 +111,9 @@ export default function App() {
     // Drop all cached tenant-scoped queries on workspace switch (NFR-001).
     ['branches', 'memberships', 'audit-logs', 'crm-summary', 'crm-customers', 'crm-customers-options',
       'crm-customer-notes', 'crm-leads', 'crm-lead-activities', 'crm-lead-assignments', 'crm-assignees',
-      'wa-channels', 'wa-conversations', 'wa-messages', 'wa-templates', 'wa-consents', 'wa-summary']
+      'wa-channels', 'wa-conversations', 'wa-messages', 'wa-templates', 'wa-consents', 'wa-summary',
+      'bk-summary', 'bk-categories', 'bk-services', 'bk-resources', 'bk-res-avail', 'bk-res-timeoff',
+      'bk-branch-hours', 'bk-list', 'bk-slots', 'bk-resched-slots', 'bk-history', 'bk-reschedules']
       .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
@@ -219,7 +222,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 5 · WhatsApp Business Integration'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 6 · Service Catalogue & Booking Engine'}
               </p>
             </div>
           </div>
@@ -288,6 +291,8 @@ export default function App() {
               <LeadsView tenant={activeTenant} />
             ) : activeTab === 'conversations' ? (
               <MessagingView tenant={activeTenant} />
+            ) : activeTab === 'bookings' ? (
+              <BookingView tenant={activeTenant} />
             ) : (
               <WorkspacePanel
                 tenant={activeTenant}
