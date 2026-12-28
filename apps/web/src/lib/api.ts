@@ -220,3 +220,490 @@ export const updateMembership = (
 
 export const listAuditLogs = (tenantId: string, limit = 25) =>
   request<AuditRecord[]>(`/tenants/${tenantId}/audit-logs?limit=${limit}`);
+
+// === Sprint 4: CRM & Lead Management ===
+
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface Customer {
+  id: string;
+  tenantId: string;
+  firstName: string;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  companyName: string | null;
+  source: string | null;
+  status: 'ACTIVE' | 'ARCHIVED';
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
+
+export interface CustomerNote {
+  id: string;
+  customerId: string;
+  authorUserId: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'PROPOSAL' | 'WON' | 'LOST';
+
+export interface Lead {
+  id: string;
+  tenantId: string;
+  customerId: string | null;
+  customerName: string | null;
+  title: string;
+  description: string | null;
+  status: LeadStatus;
+  source: string | null;
+  estimatedValue: number | null;
+  currency: string;
+  assignedTo: string | null;
+  assigneeName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+}
+
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  activityType: string;
+  actorUserId: string;
+  actorName: string;
+  summary: string;
+  previousValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+
+export interface LeadAssignmentRecord {
+  id: string;
+  leadId: string;
+  previousAssigneeId: string | null;
+  previousAssigneeName: string | null;
+  newAssigneeId: string | null;
+  newAssigneeName: string | null;
+  assignedByUserId: string;
+  assignedByName: string;
+  createdAt: string;
+}
+
+export interface AssigneeOption {
+  userId: string;
+  email: string;
+  fullName: string;
+  roleCode: string;
+}
+
+export interface CrmSummary {
+  totalCustomers: number;
+  activeCustomers: number;
+  totalLeads: number;
+  leadsByStatus: Record<LeadStatus, number>;
+  wonLeads: number;
+  lostLeads: number;
+  openPipelineByCurrency: { currency: string; amount: number }[];
+  conversionRatePercent: number;
+}
+
+function buildQuery(params: Record<string, string | number | boolean | undefined>) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') qs.set(k, String(v));
+  });
+  const str = qs.toString();
+  return str ? `?${str}` : '';
+}
+
+export const fetchCrmSummary = (tenantId: string) =>
+  request<CrmSummary>(`/tenants/${tenantId}/crm/summary`);
+
+export const listAssignees = (tenantId: string) =>
+  request<AssigneeOption[]>(`/tenants/${tenantId}/crm/assignees`);
+
+export const listCustomers = (
+  tenantId: string,
+  params: { q?: string; status?: string; source?: string; page?: number; size?: number } = {},
+) => request<PageResponse<Customer>>(`/tenants/${tenantId}/crm/customers${buildQuery(params)}`);
+
+export const createCustomer = (
+  tenantId: string,
+  payload: {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    companyName?: string;
+    source?: string;
+  },
+) => request<Customer>(`/tenants/${tenantId}/crm/customers`, { method: 'POST', body: JSON.stringify(payload) });
+
+export const updateCustomer = (
+  tenantId: string,
+  customerId: string,
+  payload: {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    companyName?: string;
+    source?: string;
+  },
+) =>
+  request<Customer>(`/tenants/${tenantId}/crm/customers/${customerId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const archiveCustomer = (tenantId: string, customerId: string) =>
+  request<Customer>(`/tenants/${tenantId}/crm/customers/${customerId}/archive`, { method: 'POST' });
+
+export const listCustomerNotes = (tenantId: string, customerId: string, page = 0, size = 20) =>
+  request<PageResponse<CustomerNote>>(
+    `/tenants/${tenantId}/crm/customers/${customerId}/notes${buildQuery({ page, size })}`,
+  );
+
+export const addCustomerNote = (tenantId: string, customerId: string, body: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+
+export const editCustomerNote = (tenantId: string, customerId: string, noteId: string, body: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes/${noteId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+
+export const archiveCustomerNote = (tenantId: string, customerId: string, noteId: string) =>
+  request<CustomerNote>(`/tenants/${tenantId}/crm/customers/${customerId}/notes/${noteId}/archive`, {
+    method: 'POST',
+  });
+
+export const listLeads = (
+  tenantId: string,
+  params: { q?: string; status?: string; assigneeId?: string; source?: string; page?: number; size?: number } = {},
+) => request<PageResponse<Lead>>(`/tenants/${tenantId}/crm/leads${buildQuery(params)}`);
+
+export const createLead = (
+  tenantId: string,
+  payload: {
+    customerId?: string;
+    title: string;
+    description?: string;
+    source?: string;
+    estimatedValue?: number;
+    currency?: string;
+    assignedTo?: string;
+  },
+) => request<Lead>(`/tenants/${tenantId}/crm/leads`, { method: 'POST', body: JSON.stringify(payload) });
+
+export const updateLead = (
+  tenantId: string,
+  leadId: string,
+  payload: {
+    customerId?: string;
+    title: string;
+    description?: string;
+    source?: string;
+    estimatedValue?: number;
+    currency?: string;
+  },
+) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const changeLeadStatus = (tenantId: string, leadId: string, status: LeadStatus) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const assignLead = (tenantId: string, leadId: string, assigneeUserId: string | null) =>
+  request<Lead>(`/tenants/${tenantId}/crm/leads/${leadId}/assign`, {
+    method: 'PATCH',
+    body: JSON.stringify({ assigneeUserId }),
+  });
+
+export const listLeadActivities = (tenantId: string, leadId: string, page = 0, size = 20) =>
+  request<PageResponse<LeadActivity>>(
+    `/tenants/${tenantId}/crm/leads/${leadId}/activities${buildQuery({ page, size })}`,
+  );
+
+export const listLeadAssignments = (tenantId: string, leadId: string, page = 0, size = 20) =>
+  request<PageResponse<LeadAssignmentRecord>>(
+    `/tenants/${tenantId}/crm/leads/${leadId}/assignments${buildQuery({ page, size })}`,
+  );
+
+// === Sprint 5: WhatsApp Business Integration & Consent ===
+
+export type ChannelProvider = 'MOCK_WHATSAPP' | 'META_CLOUD';
+export type ChannelStatus = 'ACTIVE' | 'PAUSED' | 'DISCONNECTED';
+export type ConversationStatus = 'OPEN' | 'PENDING' | 'HANDED_OFF' | 'RESOLVED';
+export type MessageDirection = 'INBOUND' | 'OUTBOUND';
+export type MessageType = 'TEXT' | 'TEMPLATE' | 'INTERACTIVE';
+export type MessageCategory = 'SERVICE' | 'UTILITY' | 'MARKETING' | 'AUTHENTICATION';
+export type ConsentCategory = 'MARKETING' | 'UTILITY';
+export type ConsentChannel = 'WHATSAPP' | 'SMS' | 'EMAIL';
+export type MessageDeliveryStatus = 'QUEUED' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED';
+export type ConsentStatus = 'OPTED_IN' | 'WITHDRAWN' | 'OPTED_OUT';
+
+export interface WhatsAppChannel {
+  id: string;
+  channelKey: string;
+  provider: ChannelProvider;
+  displayName: string;
+  wabaId: string | null;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  apiVersion: string | null;
+  hasAccessToken: boolean;
+  hasAppSecret: boolean;
+  autoCreateLead: boolean;
+  status: ChannelStatus;
+  mockMode: boolean;
+  createdAt: string;
+}
+
+export interface Conversation {
+  id: string;
+  channelConnectionId: string;
+  channelName: string;
+  provider: ChannelProvider;
+  customerId: string;
+  customerName: string;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  leadId: string | null;
+  status: ConversationStatus;
+  lastCustomerMessageAt: string | null;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  unreadCount: number;
+  withinServiceWindow: boolean;
+  marketingConsentActive: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  direction: MessageDirection;
+  providerMessageId: string | null;
+  messageType: MessageType;
+  category: MessageCategory;
+  templateName: string | null;
+  bodyText: string | null;
+  status: MessageDeliveryStatus;
+  errorCode: string | null;
+  errorMessage: string | null;
+  sentByUserId: string | null;
+  createdAt: string;
+}
+
+export interface MessageTemplate {
+  id: string;
+  channelConnectionId: string;
+  templateName: string;
+  language: string;
+  category: MessageCategory;
+  bodyTemplate: string;
+  approvalStatus: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  estimatedUnitCostMinor: number;
+  currency: string;
+}
+
+export interface CustomerConsent {
+  id: string;
+  customerId: string;
+  customerName: string;
+  channel: string;
+  category: MessageCategory;
+  status: ConsentStatus;
+  suppressed: boolean;
+  source: string;
+  evidenceNote: string | null;
+  recordedByUserId: string | null;
+  recordedAt: string;
+}
+
+export interface CurrencyCostTotal {
+  currency: string;
+  totalMinor: number;
+  estimated: boolean;
+}
+
+export interface MessagingSummary {
+  activeChannels: number;
+  openConversations: number;
+  handedOffConversations: number;
+  inboundMessages: number;
+  outboundMessages: number;
+  deliveredMessages: number;
+  failedMessages: number;
+  suppressedMarketingContacts: number;
+  estimatedCostByCurrency: CurrencyCostTotal[];
+}
+
+export const fetchMessagingSummary = (tenantId: string) =>
+  request<MessagingSummary>(`/tenants/${tenantId}/messaging/summary`);
+
+export const listWhatsAppChannels = (tenantId: string) =>
+  request<WhatsAppChannel[]>(`/tenants/${tenantId}/messaging/channels`);
+
+export const createWhatsAppChannel = (
+  tenantId: string,
+  payload: {
+    channelKey: string;
+    provider: ChannelProvider;
+    displayName: string;
+    wabaId?: string;
+    phoneNumberId: string;
+    displayPhone?: string;
+    apiVersion?: string;
+    accessToken?: string;
+    appSecret?: string;
+    verifyToken?: string;
+    autoCreateLead?: boolean;
+  },
+) =>
+  request<WhatsAppChannel>(`/tenants/${tenantId}/messaging/channels`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateWhatsAppChannel = (
+  tenantId: string,
+  channelId: string,
+  payload: {
+    displayName?: string;
+    status?: ChannelStatus;
+    autoCreateLead?: boolean;
+    accessToken?: string;
+    appSecret?: string;
+  },
+) =>
+  request<WhatsAppChannel>(`/tenants/${tenantId}/messaging/channels/${channelId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const simulateMockInboundMessage = (
+  tenantId: string,
+  channelId: string,
+  payload: { fromPhone: string; senderName?: string; textBody: string },
+) =>
+  request<ChatMessage>(`/tenants/${tenantId}/messaging/channels/${channelId}/simulate-inbound`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listConversations = (
+  tenantId: string,
+  params: { status?: string; page?: number; size?: number } = {},
+) =>
+  request<PageResponse<Conversation>>(
+    `/tenants/${tenantId}/messaging/conversations${buildQuery(params)}`,
+  );
+
+export const getConversation = (tenantId: string, conversationId: string) =>
+  request<Conversation>(`/tenants/${tenantId}/messaging/conversations/${conversationId}`);
+
+export const updateConversationStatus = (
+  tenantId: string,
+  conversationId: string,
+  status: ConversationStatus,
+) =>
+  request<Conversation>(`/tenants/${tenantId}/messaging/conversations/${conversationId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+
+export const listMessages = (
+  tenantId: string,
+  conversationId: string,
+  page = 0,
+  size = 50,
+) =>
+  request<PageResponse<ChatMessage>>(
+    `/tenants/${tenantId}/messaging/conversations/${conversationId}/messages${buildQuery({ page, size })}`,
+  );
+
+export const sendConversationMessage = (
+  tenantId: string,
+  conversationId: string,
+  payload: {
+    messageType: MessageType;
+    category: MessageCategory;
+    bodyText?: string;
+    templateName?: string;
+    templateLanguage?: string;
+  },
+  idempotencyKey?: string,
+) =>
+  request<ChatMessage>(`/tenants/${tenantId}/messaging/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+
+export const listMessageTemplates = (tenantId: string) =>
+  request<MessageTemplate[]>(`/tenants/${tenantId}/messaging/templates`);
+
+export const createMessageTemplate = (
+  tenantId: string,
+  payload: {
+    channelConnectionId: string;
+    templateName: string;
+    language?: string;
+    category: MessageCategory;
+    bodyTemplate: string;
+    approvalStatus?: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+    estimatedUnitCostMinor?: number;
+    currency?: string;
+  },
+) =>
+  request<MessageTemplate>(`/tenants/${tenantId}/messaging/templates`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listConsents = (tenantId: string, page = 0, size = 20) =>
+  request<PageResponse<CustomerConsent>>(
+    `/tenants/${tenantId}/messaging/consents${buildQuery({ page, size })}`,
+  );
+
+export const recordCustomerConsent = (
+  tenantId: string,
+  payload: {
+    customerId: string;
+    channel: string;
+    category: MessageCategory;
+    status: ConsentStatus;
+    source: string;
+    evidenceNote?: string;
+  },
+) =>
+  request<CustomerConsent>(`/tenants/${tenantId}/messaging/consents`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listCustomerConsentHistory = (tenantId: string, customerId: string) =>
+  request<CustomerConsent[]>(
+    `/tenants/${tenantId}/messaging/customers/${customerId}/consents/history`,
+  );

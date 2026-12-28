@@ -58,12 +58,36 @@ erDiagram
 - `memberships`: `id`, `tenant_id`, `user_id`, `role_code`, `branch_scope_json` (`ALL` or array of branch IDs), `status`, UNIQUE `(tenant_id, user_id)`
 - `audit_logs`: `id`, `tenant_id` (nullable only for platform-level events), `actor_type` (`USER`/`AI_AGENT`/`SYSTEM`), `actor_id`, `action`, `resource_type`, `resource_id`, `metadata_json` (masked PII), `ip_hash`, `created_at` *(append-only)*
 
-### V2 — CRM, Leads, Consent & Custom Fields (`crm`)
-- `customers`: `id`, `tenant_id`, `e164_phone`, `full_name`, `email`, `primary_branch_id`, `tags_json`, `custom_fields_json`, `erased_at`, UNIQUE `(tenant_id, e164_phone)`
-- `consent_records`: `id`, `tenant_id`, `customer_id`, `channel` (`WHATSAPP`/`SMS`/`EMAIL`), `category` (`MARKETING`/`UTILITY`), `status` (`OPTED_IN`/`OPTED_OUT`/`REVOKED`), `source`, `notice_version`, `recorded_at`, `proof_json`
-- `leads`: `id`, `tenant_id`, `customer_id`, `branch_id`, `stage` (`NEW`/`CONTACTED`/`QUALIFIED`/`BOOKED`/`WON`/`LOST`), `source_channel`, `attribution_campaign_id`, `referral_click_id`, `assigned_user_id`, `estimated_value_minor`, `custom_fields_json`
-- `crm_activities`: `id`, `tenant_id`, `customer_id`, `lead_id`, `type` (`NOTE`/`TASK`/`STAGE_CHANGE`/`SYSTEM`), `body`, `due_at`, `completed_at`, `created_by`
-- `custom_field_definitions`: `id`, `tenant_id`, `entity_type` (`CUSTOMER`/`LEAD`), `field_key`, `label`, `data_type`, `options_json`, `is_required`, UNIQUE `(tenant_id, entity_type, field_key)`
+### V3 — CRM & Lead Management (`crm` — Implemented in Sprint 4)
+*(Composite `(tenant_id, id)` foreign keys enforce cross-tenant integrity directly inside PostgreSQL.)*
+- `customers`: `id`, `tenant_id`, `first_name`, `last_name`, `email`, `phone`, `company_name`, `source`, `status` (`ACTIVE`/`ARCHIVED`), `created_at`, `updated_at`, `archived_at`
+  - `UNIQUE (tenant_id, id)` · partial unique indexes on `(tenant_id, LOWER(email))` and `(tenant_id, phone)` where active
+  - `CHECK` sync between `status` and `archived_at`
+- `leads`: `id`, `tenant_id`, `customer_id` (nullable, composite FK -> `customers(tenant_id, id)`), `title`, `description`, `status` (`NEW`/`CONTACTED`/`QUALIFIED`/`PROPOSAL`/`WON`/`LOST`), `source`, `estimated_value NUMERIC(14,2)`, `currency CHAR(3)`, `assigned_to` (FK -> `users(id)`), `created_at`, `updated_at`, `closed_at`
+  - `UNIQUE (tenant_id, id)` · `CHECK` non-negative value · `CHECK` sync between `WON`/`LOST` and `closed_at`
+- `customer_notes`: `id`, `tenant_id`, `customer_id` (composite FK -> `customers(tenant_id, id)`), `author_user_id`, `body`, `created_at`, `updated_at`, `archived_at`
+- `lead_activities`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `activity_type` (`LEAD_CREATED`/`LEAD_UPDATED`/`STATUS_CHANGED`/`ASSIGNEE_CHANGED`/`LEAD_CLOSED`), `actor_user_id`, `summary`, `previous_value`, `new_value`, `metadata_json`, `created_at`
+- `lead_assignment_history`: `id`, `tenant_id`, `lead_id` (composite FK -> `leads(tenant_id, id)`), `previous_assignee_id`, `new_assignee_id`, `assigned_by_user_id`, `created_at`
+
+### V4 — WhatsApp Messaging, Consent & Usage (`messaging` — Implemented in Sprint 5)
+*(8 tables; UUID PKs, composite `(tenant_id, id)` unique & FK constraints, partial unique indexes for idempotency, retention timestamps.)*
+- `channel_connections`: `id`, `tenant_id`, `channel_key` (UNIQUE), `provider` (`MOCK_WHATSAPP`/`META_CLOUD`), `display_name`, `waba_id`, `phone_number_id`, `display_phone`, `api_version`, `encrypted_access_token`, `encrypted_app_secret`, `verify_token_hash`, `auto_create_lead`, `status` (`ACTIVE`/`PAUSED`/`DISCONNECTED`), `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · `UNIQUE (provider, phone_number_id)`
+- `conversations`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `customer_id` (composite FK -> `customers`), `lead_id` (nullable, composite FK -> `leads`), `status` (`OPEN`/`PENDING`/`RESOLVED`/`HANDED_OFF`), `last_customer_message_at`, `last_message_at`, `last_message_preview`, `unread_count`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · `UNIQUE (tenant_id, channel_connection_id, customer_id)`
+- `messages`: `id`, `tenant_id`, `conversation_id` (composite FK -> `conversations`), `direction` (`INBOUND`/`OUTBOUND`), `provider_message_id`, `message_type` (`TEXT`/`TEMPLATE`/`INTERACTIVE`/`MEDIA`), `category` (`SERVICE`/`UTILITY`/`MARKETING`/`AUTHENTICATION`), `template_name`, `body_text`, `status` (`QUEUED`/`SENT`/`DELIVERED`/`READ`/`FAILED`), `error_code`, `error_message`, `idempotency_key`, `sent_by_user_id`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, id)` · partial unique indexes on `(tenant_id, provider_message_id)` and `(tenant_id, idempotency_key)` where not null
+- `message_delivery_events`: `id`, `tenant_id`, `message_id` (composite FK -> `messages`), `status`, `event_timestamp`, `error_code`, `error_message`, `created_at` *(append-only)*
+- `webhook_events`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `idempotency_key`, `event_type` (`MESSAGE`/`STATUS`/`OTHER`), `signature_valid`, `processing_status`, `payload_sha256 CHAR(64)`, `error_summary`, `received_at`, `retention_until`
+  - `UNIQUE (channel_connection_id, idempotency_key)`
+- `customer_consents`: `id`, `tenant_id`, `customer_id` (composite FK -> `customers`), `channel` (`WHATSAPP`/`SMS`/`EMAIL`), `category` (`MARKETING`/`UTILITY`), `status` (`OPTED_IN`/`OPTED_OUT`/`WITHDRAWN`), `suppressed`, `source`, `evidence_note`, `recorded_by_user_id`, `recorded_at` *(append-only)*
+- `message_templates`: `id`, `tenant_id`, `channel_connection_id` (composite FK -> `channel_connections`), `template_name`, `language`, `category` (`MARKETING`/`UTILITY`/`AUTHENTICATION`), `body_template`, `approval_status` (`DRAFT`/`PENDING`/`APPROVED`/`REJECTED`), `estimated_unit_cost_minor`, `currency CHAR(3)`, `created_at`, `updated_at`
+  - `UNIQUE (tenant_id, channel_connection_id, template_name, language)`
+- `messaging_usage`: `id`, `tenant_id`, `message_id` (composite FK -> `messages`), `channel_connection_id` (composite FK -> `channel_connections`), `category`, `direction`, `estimated_cost_minor`, `currency CHAR(3)`, `is_estimated`, `recorded_at`
+  - `UNIQUE (tenant_id, message_id)`
+
+### Upcoming Migrations (Planned Sprints 6+)
+*(Note: Service catalogue, bookings, broadcasts, advertising, outbox, and AI tables follow in Sprints 6–9.)*
 
 ### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
 - `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`

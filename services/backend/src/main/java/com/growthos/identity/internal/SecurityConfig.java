@@ -64,6 +64,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepo)
                         .csrfTokenRequestHandler(requestHandler)
+                        // External Meta webhooks authenticate via raw-body HMAC-SHA256, never browser CSRF cookies.
+                        .ignoringRequestMatchers("/api/v1/webhooks/whatsapp/**")
                 )
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
                 .sessionManagement(session -> session
@@ -88,6 +90,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/csrf",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
+                                "/api/v1/webhooks/whatsapp/**",
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/v3/api-docs/**",

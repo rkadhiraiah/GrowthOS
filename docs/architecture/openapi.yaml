@@ -210,89 +210,229 @@ paths:
         "200": { description: Recent audit entries }
         "403": { $ref: "#/components/responses/Problem" }
 
-  /customers:
+  /tenants/{tenantId}/crm/customers:
     get:
       tags: [CRM & Leads]
-      summary: List tenant customers (GOS-003)
+      summary: List, search, filter, and paginate tenant customers (GOS-003)
       parameters:
-        - { name: query, in: query, schema: { type: string } }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ARCHIVED, ALL], default: ACTIVE } }
+        - { name: source, in: query, schema: { type: string } }
         - { name: page, in: query, schema: { type: integer, default: 0 } }
-        - { name: size, in: query, schema: { type: integer, default: 20 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
       responses:
-        "200":
-          description: Paginated customers
+        "200": { description: Paginated customers }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
     post:
       tags: [CRM & Leads]
-      summary: Create or upsert customer by E.164 phone (GOS-003)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CustomerCreate" }
-      responses:
-        "201":
-          description: Customer created
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Customer" }
-
-  /customers/{customerId}/consent:
-    post:
-      tags: [CRM & Leads]
-      summary: Record explicit opt-in or opt-out (CMP-001, NFR-008)
+      summary: Create customer within tenant (GOS-003)
       parameters:
-        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [channel, category, status, source]
-              properties:
-                channel: { type: string, enum: [WHATSAPP, SMS, EMAIL] }
-                category: { type: string, enum: [MARKETING, UTILITY] }
-                status: { type: string, enum: [OPTED_IN, OPTED_OUT, REVOKED] }
-                source: { type: string }
-                noticeVersion: { type: string }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "201": { description: Consent recorded }
-        "404": { $ref: "#/components/responses/Problem" }
+        "201": { description: Customer created }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 
-  /leads:
+  /tenants/{tenantId}/crm/customers/{customerId}:
     get:
       tags: [CRM & Leads]
-      summary: List leads by stage or branch (GOS-008)
+      summary: Get customer details (GOS-003)
       parameters:
-        - { name: stage, in: query, schema: { type: string, enum: [NEW, CONTACTED, QUALIFIED, BOOKED, WON, LOST] } }
-        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Paginated leads }
-    post:
-      tags: [CRM & Leads]
-      summary: Create lead (GOS-008)
-      responses:
-        "201": { description: Lead created }
-
-  /leads/{leadId}/stage:
+        "200": { description: Customer details }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
     patch:
       tags: [CRM & Leads]
-      summary: Transition lead lifecycle stage (GOS-008)
+      summary: Update active customer details (GOS-003)
       parameters:
-        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [stage]
-              properties:
-                stage: { type: string, enum: [NEW, CONTACTED, QUALIFIED, BOOKED, WON, LOST] }
-                note: { type: string }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Stage updated }
+        "200": { description: Customer updated }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/customers/{customerId}/archive:
+    post:
+      tags: [CRM & Leads]
+      summary: Soft-delete (archive) a customer (manager only; GOS-003)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Customer archived }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/customers/{customerId}/notes:
+    get:
+      tags: [CRM & Leads]
+      summary: List paginated customer notes
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: includeArchived, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated notes }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [CRM & Leads]
+      summary: Add customer note
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Note created }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/customers/{customerId}/notes/{noteId}:
+    patch:
+      tags: [CRM & Leads]
+      summary: Edit own customer note (or manager)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Note updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/customers/{customerId}/notes/{noteId}/archive:
+    post:
+      tags: [CRM & Leads]
+      summary: Archive own customer note (or manager)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Note archived }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads:
+    get:
+      tags: [CRM & Leads]
+      summary: List, search, filter, and paginate tenant leads (GOS-008)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [NEW, CONTACTED, QUALIFIED, PROPOSAL, WON, LOST] } }
+        - { name: assigneeId, in: query, schema: { type: string, format: uuid } }
+        - { name: source, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated leads }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [CRM & Leads]
+      summary: Create lead (GOS-008; same-tenant customer FK enforced)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Lead created }
+        "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads/{leadId}:
+    get:
+      tags: [CRM & Leads]
+      summary: Get lead details (GOS-008)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Lead details }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    patch:
+      tags: [CRM & Leads]
+      summary: Update open lead details (closed leads return 409)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Lead updated }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads/{leadId}/status:
+    patch:
+      tags: [CRM & Leads]
+      summary: Transition lead status per pipeline policy (idempotent repeat; invalid returns 409)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads/{leadId}/assign:
+    patch:
+      tags: [CRM & Leads]
+      summary: Assign/unassign lead to active tenant member (manager only; idempotent)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Assignment updated }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads/{leadId}/activities:
+    get:
+      tags: [CRM & Leads]
+      summary: List paginated lead activity history
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated lead activities }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/leads/{leadId}/assignments:
+    get:
+      tags: [CRM & Leads]
+      summary: List paginated lead assignment history
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: leadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated assignment history }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/assignees:
+    get:
+      tags: [CRM & Leads]
+      summary: List minimal active tenant member summaries for lead assignment
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Active member list }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/crm/summary:
+    get:
+      tags: [CRM & Leads]
+      summary: Real database-aggregated CRM analytics summary (currencies separated)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: CRM analytics summary }
+        "403": { $ref: "#/components/responses/Problem" }
 
   /services:
     get:
@@ -428,43 +568,161 @@ paths:
         - { name: channelKey, in: path, required: true, schema: { type: string } }
         - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
       responses:
-        "200": { description: Accepted durably }
+        "200": { description: Processed or deduplicated safely }
         "401": { description: Invalid HMAC signature }
 
-  /conversations:
+  /tenants/{tenantId}/messaging/channels:
     get:
       tags: [WhatsApp & Inbox]
-      summary: List shared inbox conversations (GOS-005)
-      responses:
-        "200": { description: Paginated conversations }
-
-  /conversations/{conversationId}/messages:
-    get:
-      tags: [WhatsApp & Inbox]
-      summary: List messages in conversation (GOS-005)
+      summary: List connected WhatsApp channels (secrets never returned)
       parameters:
-        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Message thread }
+        "200": { description: Channel connections }
+        "403": { $ref: "#/components/responses/Problem" }
     post:
       tags: [WhatsApp & Inbox]
-      summary: Send outbound reply respecting 24h service window (GOS-005, CMP-004)
+      summary: Connect a MOCK_WHATSAPP or META_CLOUD channel (manager only)
       parameters:
-        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [messageType]
-              properties:
-                messageType: { type: string, enum: [TEXT, TEMPLATE, INTERACTIVE] }
-                textBody: { type: string }
-                templateName: { type: string }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "202": { description: Queued for outbound delivery }
-        "422": { $ref: "#/components/responses/Problem" }
+        "201": { description: Channel created }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/channels/{channelId}:
+    patch:
+      tags: [WhatsApp & Inbox]
+      summary: Update channel display name, status, autoCreateLead, or rotate secrets
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: channelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Channel updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/channels/{channelId}/simulate-inbound:
+    post:
+      tags: [Dev Simulator]
+      summary: Simulate inbound WhatsApp message on a MOCK_WHATSAPP channel (disabled in prod)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: channelId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Simulated inbound persisted }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated tenant WhatsApp conversations (GOS-005)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, PENDING, HANDED_OFF, RESOLVED] } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated conversations }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Get conversation details with customer context and 24h window flag
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Conversation detail }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}/status:
+    patch:
+      tags: [WhatsApp & Inbox]
+      summary: Update conversation status (OPEN/PENDING/HANDED_OFF/RESOLVED)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/conversations/{conversationId}/messages:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated messages in a conversation (GOS-005)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+      responses:
+        "200": { description: Paginated message thread }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Send outbound WhatsApp message respecting 24h window, approved templates, and marketing consent
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      responses:
+        "201": { description: Message dispatched or failed safely with provider error metadata }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/templates:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List tenant WhatsApp message templates
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Template list }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Create WhatsApp message template (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Template created }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/messaging/consents:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: List paginated append-only customer consent audit records (CMP-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Consent audit records }
+    post:
+      tags: [WhatsApp & Inbox]
+      summary: Record customer opt-in, withdrawal, or opt-out event (CMP-001)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Consent event recorded }
+
+  /tenants/{tenantId}/messaging/customers/{customerId}/consents/history:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Get full consent history for a specific customer
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Customer consent history }
+
+  /tenants/{tenantId}/messaging/summary:
+    get:
+      tags: [WhatsApp & Inbox]
+      summary: Real database-aggregated messaging summary with estimated cost by currency
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Messaging summary metrics }
 
   /analytics/overview:
     get:

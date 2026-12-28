@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
+  BarChart3,
   Bot,
   CalendarDays,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sun,
+  Target,
   Users,
   X,
   AlertCircle,
@@ -31,13 +33,24 @@ import {
 import AuthView from './features/auth/AuthView';
 import OnboardingView from './features/tenant/OnboardingView';
 import WorkspacePanel from './features/tenant/WorkspacePanel';
+import CrmDashboardView from './features/crm/CrmDashboardView';
+import CustomersView from './features/crm/CustomersView';
+import LeadsView from './features/crm/LeadsView';
+import MessagingView from './features/messaging/MessagingView';
 
-const NAV_ITEMS = [
-  { label: 'Overview & Workspace', icon: LayoutDashboard, status: 'Sprint 3', active: true },
-  { label: 'Customers & Leads', icon: Users, status: 'Sprint 4', active: false },
-  { label: 'Conversations', icon: MessageSquare, status: 'Sprint 5', active: false },
-  { label: 'Services & Bookings', icon: CalendarDays, status: 'Sprint 6', active: false },
-  { label: 'AI Agents & Approvals', icon: Bot, status: 'Sprint 7', active: false },
+type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'workspace';
+
+const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
+  { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
+  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'leads', label: 'Leads', icon: Target },
+  { id: 'conversations', label: 'Conversations', icon: MessageSquare },
+  { id: 'workspace', label: 'Workspace & Team', icon: LayoutDashboard },
+];
+
+const UPCOMING_NAV = [
+  { label: 'Services & Bookings', icon: CalendarDays, status: 'Sprint 6' },
+  { label: 'AI Agents & Approvals', icon: Bot, status: 'Sprint 7' },
 ];
 
 export default function App() {
@@ -46,6 +59,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTenantId, setActiveTenantId] = useState<string | null>(null);
   const [showNewBusiness, setShowNewBusiness] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('crm-dashboard');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -93,15 +107,17 @@ export default function App() {
     await switchTenant(tenantId);
     setActiveTenantId(tenantId);
     setShowNewBusiness(false);
-    // Drop cached tenant-scoped views on workspace switch.
-    queryClient.removeQueries({ queryKey: ['branches'] });
-    queryClient.removeQueries({ queryKey: ['memberships'] });
-    queryClient.removeQueries({ queryKey: ['audit-logs'] });
+    // Drop all cached tenant-scoped queries on workspace switch (NFR-001).
+    ['branches', 'memberships', 'audit-logs', 'crm-summary', 'crm-customers', 'crm-customers-options',
+      'crm-customer-notes', 'crm-leads', 'crm-lead-activities', 'crm-lead-assignments', 'crm-assignees',
+      'wa-channels', 'wa-conversations', 'wa-messages', 'wa-templates', 'wa-consents', 'wa-summary']
+      .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
   async function handleBusinessCreated(created: TenantSummary) {
     setShowNewBusiness(false);
     setActiveTenantId(created.id);
+    setActiveTab('crm-dashboard');
     await queryClient.invalidateQueries({ queryKey: ['tenants'] });
   }
 
@@ -127,24 +143,38 @@ export default function App() {
         </div>
 
         <nav className="space-y-1 p-3" aria-label="Primary navigation">
-          {NAV_ITEMS.map(({ label, icon: Icon, status, active }) => (
-            <div
-              key={label}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium ${
-                active
+          {ACTIVE_NAV.map(({ id, label, icon: Icon }) => (
+            <button
+              type="button"
+              key={id}
+              onClick={() => { setActiveTab(id); setShowNewBusiness(false); setMobileMenuOpen(false); }}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                activeTab === id && !showNewBusiness
                   ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                  : 'text-slate-500 dark:text-slate-400'
+                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
-              <span className="flex items-center gap-2.5">
-                <Icon className="h-4 w-4" />
-                {label}
-              </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {status}
-              </span>
-            </div>
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
           ))}
+
+          <div className="my-2 border-t border-slate-200 pt-2 dark:border-slate-800">
+            {UPCOMING_NAV.map(({ label, icon: Icon, status }) => (
+              <div
+                key={label}
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-400"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  {status}
+                </span>
+              </div>
+            ))}
+          </div>
         </nav>
 
         {user && tenants.length > 0 && (
@@ -189,7 +219,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 3 · Secure Authentication & Multi-Tenancy'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 5 · WhatsApp Business Integration'}
               </p>
             </div>
           </div>
@@ -217,8 +247,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 p-4 sm:p-6">
-          {/* Compact System Health Banner */}
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-4 sm:p-6">
           <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -251,10 +280,20 @@ export default function App() {
           ) : showNewBusiness || (!tenantsQuery.isLoading && tenants.length === 0) ? (
             <OnboardingView onCreated={handleBusinessCreated} />
           ) : activeTenant ? (
-            <WorkspacePanel
-              tenant={activeTenant}
-              onTenantUpdated={() => queryClient.invalidateQueries({ queryKey: ['tenants'] })}
-            />
+            activeTab === 'crm-dashboard' ? (
+              <CrmDashboardView tenantId={activeTenant.id} />
+            ) : activeTab === 'customers' ? (
+              <CustomersView tenant={activeTenant} user={user} />
+            ) : activeTab === 'leads' ? (
+              <LeadsView tenant={activeTenant} />
+            ) : activeTab === 'conversations' ? (
+              <MessagingView tenant={activeTenant} />
+            ) : (
+              <WorkspacePanel
+                tenant={activeTenant}
+                onTenantUpdated={() => queryClient.invalidateQueries({ queryKey: ['tenants'] })}
+              />
+            )
           ) : (
             <div className="flex items-center gap-2 text-sm text-slate-500">
               <ShieldCheck className="h-4 w-4 animate-pulse" />
