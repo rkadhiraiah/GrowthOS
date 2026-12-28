@@ -42,12 +42,12 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void appliesV1ToV4MigrationsAndCreatesExpectedTablesAndConstraints() {
+    void appliesV1ToV5MigrationsAndCreatesExpectedTablesAndConstraints() {
         Integer appliedCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5') AND success = TRUE",
                 Integer.class
         );
-        assertThat(appliedCount).isEqualTo(4);
+        assertThat(appliedCount).isEqualTo(5);
 
         List<String> tables = jdbcTemplate.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
@@ -57,18 +57,28 @@ class FlywayMigrationIntegrationTest {
                 "tenants", "branches", "users", "memberships", "audit_logs", "flyway_schema_history",
                 "customers", "leads", "customer_notes", "lead_activities", "lead_assignment_history",
                 "channel_connections", "conversations", "messages", "message_delivery_events",
-                "webhook_events", "customer_consents", "message_templates", "messaging_usage"
+                "webhook_events", "customer_consents", "message_templates", "messaging_usage",
+                "service_categories", "services", "service_branch_availability", "branch_operating_hours",
+                "staff_resources", "resource_services", "resource_availability", "resource_time_off",
+                "bookings", "booking_status_history", "booking_reschedule_history"
         );
 
-        Integer v3v4Constraints = jdbcTemplate.queryForObject(
+        Integer v3v4v5Constraints = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.table_constraints " +
                         "WHERE table_schema = 'public' AND constraint_name IN " +
                         "('uq_customers_tenant_id', 'uq_leads_tenant_id', 'fk_leads_tenant_customer', " +
                         "'fk_conversations_channel', 'fk_conversations_customer', 'fk_messages_conversation', " +
-                        "'fk_customer_consents_customer', 'fk_webhook_events_channel')",
+                        "'fk_customer_consents_customer', 'fk_webhook_events_channel', " +
+                        "'fk_bookings_customer', 'fk_bookings_service', 'fk_bookings_resource_branch')",
                 Integer.class
         );
-        assertThat(v3v4Constraints).isEqualTo(8);
+        assertThat(v3v4v5Constraints).isEqualTo(11);
+
+        Integer gistExclusion = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM pg_constraint WHERE conname = 'ex_bookings_no_overlap' AND contype = 'x'",
+                Integer.class
+        );
+        assertThat(gistExclusion).isEqualTo(1);
     }
 
     @Test

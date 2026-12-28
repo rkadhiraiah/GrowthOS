@@ -434,118 +434,275 @@ paths:
         "200": { description: CRM analytics summary }
         "403": { $ref: "#/components/responses/Problem" }
 
-  /services:
+  /tenants/{tenantId}/service-categories:
     get:
       tags: [Service Catalogue]
-      summary: List active service catalogue items (GOS-006)
+      summary: List tenant service categories (GOS-006)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: includeArchived, in: query, schema: { type: boolean, default: false } }
       responses:
-        "200":
-          description: Service list
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/ServiceItem" }
+        "200": { description: Service categories }
     post:
       tags: [Service Catalogue]
-      summary: Create service item (GOS-006)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ServiceItem" }
+      summary: Create service category (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Category created }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/service-categories/{categoryId}/archive:
+    post:
+      tags: [Service Catalogue]
+      summary: Archive service category (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: categoryId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Category archived }
+
+  /tenants/{tenantId}/services:
+    get:
+      tags: [Service Catalogue]
+      summary: List, search, and filter service catalogue items (GOS-006)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: includeArchived, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200": { description: Service list }
+    post:
+      tags: [Service Catalogue]
+      summary: Create service item (manager only; GOS-006)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "201": { description: Service created }
+        "403": { $ref: "#/components/responses/Problem" }
 
-  /availability/slots:
+  /tenants/{tenantId}/services/{serviceId}:
+    patch:
+      tags: [Service Catalogue]
+      summary: Update active service item (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Service updated }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/services/{serviceId}/branches/{branchId}:
+    put:
+      tags: [Service Catalogue]
+      summary: Set branch-specific availability and price override (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Branch availability updated }
+
+  /tenants/{tenantId}/services/{serviceId}/archive:
+    post:
+      tags: [Service Catalogue]
+      summary: Soft-archive service (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Service archived }
+
+  /tenants/{tenantId}/branches/{branchId}/hours:
     get:
       tags: [Bookings]
-      summary: Query available appointment slots (GOS-007)
+      summary: Get branch operating hours
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Weekly branch operating hours }
+    put:
+      tags: [Bookings]
+      summary: Upsert branch operating hours (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Updated branch operating hours }
+
+  /tenants/{tenantId}/resources:
+    get:
+      tags: [Bookings]
+      summary: List tenant staff/bookable resources
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Staff resources }
+    post:
+      tags: [Bookings]
+      summary: Register staff/bookable resource (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Resource created }
+
+  /tenants/{tenantId}/resources/{resourceId}/services:
+    put:
+      tags: [Bookings]
+      summary: Replace eligible services for a resource (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Updated resource }
+
+  /tenants/{tenantId}/resources/{resourceId}/availability:
+    get:
+      tags: [Bookings]
+      summary: Get resource weekly availability windows
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Availability windows }
+    put:
+      tags: [Bookings]
+      summary: Replace resource weekly availability windows (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Updated availability windows }
+
+  /tenants/{tenantId}/resources/{resourceId}/time-off:
+    get:
+      tags: [Bookings]
+      summary: List resource time-off entries
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Time-off entries }
+    post:
+      tags: [Bookings]
+      summary: Add resource time-off block (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Time-off recorded }
+
+  /tenants/{tenantId}/availability:
+    get:
+      tags: [Bookings]
+      summary: Generate timezone- and DST-aware available appointment slots (GOS-007)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
         - { name: serviceId, in: query, required: true, schema: { type: string, format: uuid } }
         - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: resourceId, in: query, schema: { type: string, format: uuid } }
       responses:
-        "200":
-          description: Available slots in UTC and branch local time
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    slotStartUtc: { type: string, format: date-time }
-                    slotEndUtc: { type: string, format: date-time }
-                    remainingCapacity: { type: integer }
+        "200": { description: Available slots in UTC and branch local time }
 
-  /bookings:
+  /tenants/{tenantId}/bookings:
     get:
       tags: [Bookings]
-      summary: List bookings (GOS-007)
+      summary: List and filter tenant bookings (GOS-007)
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: branchId, in: query, schema: { type: string, format: uuid } }
-        - { name: status, in: query, schema: { type: string } }
+        - { name: resourceId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, CONFIRMED, COMPLETED, CANCELLED, NO_SHOW] } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
       responses:
         "200": { description: Paginated bookings }
     post:
       tags: [Bookings]
-      summary: Create concurrency-safe booking (GOS-007, NFR-003)
+      summary: Create concurrency-safe, idempotent booking (GOS-007, NFR-003)
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: false
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [branchId, serviceId, customerId, slotStartUtc]
-              properties:
-                branchId: { type: string, format: uuid }
-                serviceId: { type: string, format: uuid }
-                customerId: { type: string, format: uuid }
-                leadId: { type: string, format: uuid }
-                slotStartUtc: { type: string, format: date-time }
-                notes: { type: string }
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
       responses:
-        "201":
-          description: Booking confirmed
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Booking" }
+        "201": { description: Booking created (or existing idempotent booking returned) }
         "409": { $ref: "#/components/responses/Problem" }
 
-  /bookings/{bookingId}/reschedule:
+  /tenants/{tenantId}/bookings/summary:
+    get:
+      tags: [Bookings]
+      summary: Real database-aggregated booking counts and confirmed revenue by currency
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Booking summary metrics }
+
+  /tenants/{tenantId}/bookings/{bookingId}:
+    get:
+      tags: [Bookings]
+      summary: Retrieve single booking
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Booking details }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/bookings/{bookingId}/status:
+    patch:
+      tags: [Bookings]
+      summary: Transition booking status per lifecycle policy
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Status updated }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/bookings/{bookingId}/reschedule:
     post:
       tags: [Bookings]
-      summary: Atomically reschedule booking to a new slot (NFR-003)
+      summary: Atomically reschedule booking while preserving history (NFR-003)
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [newSlotStartUtc]
-              properties:
-                newSlotStartUtc: { type: string, format: date-time }
-                reason: { type: string }
       responses:
         "200": { description: Rescheduled }
         "409": { $ref: "#/components/responses/Problem" }
 
-  /bookings/{bookingId}/cancel:
+  /tenants/{tenantId}/bookings/{bookingId}/cancel:
     post:
       tags: [Bookings]
-      summary: Cancel booking and release slot
+      summary: Cancel booking and free slot reservation
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "200": { description: Cancelled }
+
+  /tenants/{tenantId}/bookings/{bookingId}/history:
+    get:
+      tags: [Bookings]
+      summary: Get booking status history
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Status history }
+
+  /tenants/{tenantId}/bookings/{bookingId}/reschedules:
+    get:
+      tags: [Bookings]
+      summary: Get booking reschedule history
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Reschedule history }
 
   /webhooks/whatsapp/{channelKey}:
     get:

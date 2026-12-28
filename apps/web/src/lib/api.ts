@@ -707,3 +707,335 @@ export const listCustomerConsentHistory = (tenantId: string, customerId: string)
   request<CustomerConsent[]>(
     `/tenants/${tenantId}/messaging/customers/${customerId}/consents/history`,
   );
+
+// === Sprint 6: Service Catalogue, Resource Availability & Booking Engine ===
+
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+
+export interface ServiceCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  active: boolean;
+  createdAt: string;
+  archivedAt: string | null;
+}
+
+export interface BranchAvailabilityView {
+  branchId: string;
+  branchName: string;
+  available: boolean;
+  overridePriceMinorUnits: number | null;
+}
+
+export interface ServiceItem {
+  id: string;
+  tenantId: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  bufferMinutes: number;
+  priceMinorUnits: number;
+  currency: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+  branches: BranchAvailabilityView[];
+}
+
+export interface BranchHours {
+  id: string;
+  branchId: string;
+  dayOfWeek: number;
+  openTime: string;
+  closeTime: string;
+  closed: boolean;
+}
+
+export interface StaffResource {
+  id: string;
+  tenantId: string;
+  branchId: string;
+  branchName: string;
+  userId: string | null;
+  name: string;
+  roleTitle: string | null;
+  active: boolean;
+  serviceIds: string[];
+  createdAt: string;
+  archivedAt: string | null;
+}
+
+export interface ResourceAvailability {
+  id: string;
+  resourceId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotIntervalMinutes: number;
+  active: boolean;
+}
+
+export interface ResourceTimeOff {
+  id: string;
+  resourceId: string;
+  startAt: string;
+  endAt: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AvailableSlot {
+  resourceId: string;
+  resourceName: string;
+  branchId: string;
+  branchTimezone: string;
+  localDate: string;
+  startAt: string;
+  endAt: string;
+  localStartTime: string;
+  localEndTime: string;
+  priceMinorUnits: number;
+  currency: string;
+}
+
+export interface Booking {
+  id: string;
+  tenantId: string;
+  bookingRef: string;
+  branchId: string;
+  branchName: string;
+  branchTimezone: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string | null;
+  serviceId: string;
+  serviceName: string;
+  durationMinutes: number;
+  resourceId: string;
+  resourceName: string;
+  startAt: string;
+  endAt: string;
+  status: BookingStatus;
+  priceMinorUnits: number;
+  currency: string;
+  notes: string | null;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookingStatusHistory {
+  id: string;
+  previousStatus: string | null;
+  newStatus: string;
+  actorUserId: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface BookingRescheduleHistory {
+  id: string;
+  previousResourceId: string;
+  newResourceId: string;
+  previousStartAt: string;
+  previousEndAt: string;
+  newStartAt: string;
+  newEndAt: string;
+  actorUserId: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface BookingSummary {
+  totalBookings: number;
+  countByStatus: Record<BookingStatus, number>;
+  pendingBookings: number;
+  confirmedBookings: number;
+  completedBookings: number;
+  cancelledBookings: number;
+  noShowBookings: number;
+  confirmedRevenueByCurrency: { currency: string; amountMinorUnits: number }[];
+}
+
+export const listServiceCategories = (tenantId: string, includeArchived = false) =>
+  request<ServiceCategory[]>(
+    `/tenants/${tenantId}/service-categories${buildQuery({ includeArchived })}`,
+  );
+
+export const createServiceCategory = (
+  tenantId: string,
+  payload: { name: string; description?: string; sortOrder?: number },
+) =>
+  request<ServiceCategory>(`/tenants/${tenantId}/service-categories`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const archiveServiceCategory = (tenantId: string, categoryId: string) =>
+  request<ServiceCategory>(`/tenants/${tenantId}/service-categories/${categoryId}/archive`, {
+    method: 'POST',
+  });
+
+export const listServices = (
+  tenantId: string,
+  params: { q?: string; categoryId?: string; branchId?: string; includeArchived?: boolean } = {},
+) => request<ServiceItem[]>(`/tenants/${tenantId}/services${buildQuery(params)}`);
+
+export const createService = (
+  tenantId: string,
+  payload: {
+    categoryId?: string;
+    name: string;
+    description?: string;
+    durationMinutes: number;
+    bufferMinutes?: number;
+    priceMinorUnits: number;
+    currency?: string;
+    branchIds?: string[];
+  },
+) =>
+  request<ServiceItem>(`/tenants/${tenantId}/services`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateService = (
+  tenantId: string,
+  serviceId: string,
+  payload: {
+    categoryId?: string;
+    name: string;
+    description?: string;
+    durationMinutes: number;
+    bufferMinutes?: number;
+    priceMinorUnits: number;
+    currency?: string;
+  },
+) =>
+  request<ServiceItem>(`/tenants/${tenantId}/services/${serviceId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const archiveService = (tenantId: string, serviceId: string) =>
+  request<ServiceItem>(`/tenants/${tenantId}/services/${serviceId}/archive`, { method: 'POST' });
+
+export const getBranchHours = (tenantId: string, branchId: string) =>
+  request<BranchHours[]>(`/tenants/${tenantId}/branches/${branchId}/hours`);
+
+export const upsertBranchHours = (
+  tenantId: string,
+  branchId: string,
+  entries: { dayOfWeek: number; openTime: string; closeTime: string; closed: boolean }[],
+) =>
+  request<BranchHours[]>(`/tenants/${tenantId}/branches/${branchId}/hours`, {
+    method: 'PUT',
+    body: JSON.stringify(entries),
+  });
+
+export const listResources = (tenantId: string, branchId?: string) =>
+  request<StaffResource[]>(`/tenants/${tenantId}/resources${buildQuery({ branchId })}`);
+
+export const createResource = (
+  tenantId: string,
+  payload: { branchId: string; userId?: string; name: string; roleTitle?: string; serviceIds?: string[] },
+) =>
+  request<StaffResource>(`/tenants/${tenantId}/resources`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getResourceAvailability = (tenantId: string, resourceId: string) =>
+  request<ResourceAvailability[]>(`/tenants/${tenantId}/resources/${resourceId}/availability`);
+
+export const replaceResourceAvailability = (
+  tenantId: string,
+  resourceId: string,
+  windows: { dayOfWeek: number; startTime: string; endTime: string; slotIntervalMinutes: number }[],
+) =>
+  request<ResourceAvailability[]>(`/tenants/${tenantId}/resources/${resourceId}/availability`, {
+    method: 'PUT',
+    body: JSON.stringify(windows),
+  });
+
+export const listResourceTimeOff = (tenantId: string, resourceId: string) =>
+  request<ResourceTimeOff[]>(`/tenants/${tenantId}/resources/${resourceId}/time-off`);
+
+export const addResourceTimeOff = (
+  tenantId: string,
+  resourceId: string,
+  payload: { startAt: string; endAt: string; reason?: string },
+) =>
+  request<ResourceTimeOff>(`/tenants/${tenantId}/resources/${resourceId}/time-off`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const fetchAvailableSlots = (
+  tenantId: string,
+  params: { branchId: string; serviceId: string; date: string; resourceId?: string },
+) => request<AvailableSlot[]>(`/tenants/${tenantId}/availability${buildQuery(params)}`);
+
+export const fetchBookingSummary = (tenantId: string) =>
+  request<BookingSummary>(`/tenants/${tenantId}/bookings/summary`);
+
+export const listBookings = (
+  tenantId: string,
+  params: { branchId?: string; resourceId?: string; status?: string; page?: number; size?: number } = {},
+) => request<PageResponse<Booking>>(`/tenants/${tenantId}/bookings${buildQuery(params)}`);
+
+export const createBooking = (
+  tenantId: string,
+  payload: {
+    branchId: string;
+    customerId: string;
+    serviceId: string;
+    resourceId: string;
+    startAt: string;
+    notes?: string;
+  },
+  idempotencyKey?: string,
+) =>
+  request<Booking>(`/tenants/${tenantId}/bookings`, {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+
+export const updateBookingStatus = (
+  tenantId: string,
+  bookingId: string,
+  status: BookingStatus,
+  reason?: string,
+) =>
+  request<Booking>(`/tenants/${tenantId}/bookings/${bookingId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, reason }),
+  });
+
+export const rescheduleBooking = (
+  tenantId: string,
+  bookingId: string,
+  payload: { resourceId?: string; newStartAt: string; reason?: string },
+) =>
+  request<Booking>(`/tenants/${tenantId}/bookings/${bookingId}/reschedule`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const cancelBooking = (tenantId: string, bookingId: string, reason?: string) =>
+  request<Booking>(`/tenants/${tenantId}/bookings/${bookingId}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+
+export const listBookingHistory = (tenantId: string, bookingId: string) =>
+  request<BookingStatusHistory[]>(`/tenants/${tenantId}/bookings/${bookingId}/history`);
+
+export const listBookingReschedules = (tenantId: string, bookingId: string) =>
+  request<BookingRescheduleHistory[]>(`/tenants/${tenantId}/bookings/${bookingId}/reschedules`);

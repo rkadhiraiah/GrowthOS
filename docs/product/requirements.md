@@ -15,8 +15,8 @@
 | `GOS-003` | Customer CRM | MVP (Implemented S4) | `P0` | `FR-007`, `CMP-001` (consent implemented S5) |
 | `GOS-004` | WhatsApp Business integration | MVP (Implemented S5) | `P0` | `FR-003`, `SEC-003`, `SEC-004` |
 | `GOS-005` | Shared messaging inbox | MVP (Implemented S5) | `P0` | `FR-004`, `CMP-004` |
-| `GOS-006` | Service catalogue | MVP | `P0` | `FR-005` |
-| `GOS-007` | Appointment booking | MVP | `P0` | `FR-006` |
+| `GOS-006` | Service catalogue | MVP (Implemented S6) | `P0` | `FR-005` |
+| `GOS-007` | Appointment booking | MVP (Implemented S6) | `P0` | `FR-006` |
 | `GOS-008` | Lead management | MVP (Implemented S4) | `P0` | `FR-007` |
 | `GOS-009` | Basic analytics dashboard | MVP | `P1` | `FR-009`, `UX-001` |
 | `GOS-010` | Agent registry and tool interfaces | MVP | `P1` | `AI-001`, `AI-002`, `AI-003` |
