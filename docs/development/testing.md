@@ -86,3 +86,10 @@ Never fabricate test execution results or mark an external integration tested wh
 - **Backend PostgreSQL 17 Testcontainers:** `FlywayMigrationIntegrationTest` (`V1`–`V8` + 11 Sprint 9 tables) and `Sprint9MetaAdsAttributionIntegrationTest` (connection masking, idempotent sync, spend cap, approval invalidation & replay block, `ctwaClid` confirmed attribution, booking-to-revenue conversion chain, organic booking isolation, cross-tenant `403`, `AdsAgentPort` draft-only, organic social post draft). **52/52 passed in one uninterrupted `mvn clean package` run.**
 - **Frontend Vitest:** `AdsViews.test.tsx` (live-spend-disabled banner & tab switching). **17/17 passed (7/7 files).**
 - **Playwright Chromium E2E:** `tests/e2e/specs/sprint9-meta-ads.spec.ts` plus timezone-safe `businessDatePlusDays('Asia/Kolkata', 1)` fixtures in `sprint6-booking.spec.ts` and `sprint7-agentic-ai.spec.ts`. **8/8 passed together (`31.4s`) against isolated PG 17.**
+
+## Sprint 10 Test Coverage
+
+- **Backend Unit & Architecture:** `ModularityTests` (verifies all 12 Spring Modulith modules incl. `analytics` and 6 read-only `*.api.*AnalyticsPort` contracts), `DashboardLayoutValidatorTest`, `ReportExportServiceTest` (CSV formula-injection neutralization).
+- **Backend PostgreSQL 17 Testcontainers:** `FlywayMigrationIntegrationTest` (`V1`–`V9` + 6 Sprint 10 tables) and `Sprint10AnalyticsDashboardIntegrationTest` (zeroed empty datasets, date bounds, 4 seeded templates, dashboard CRUD, optimistic locking `409`, unsafe config block, RBAC `403`, CSV export zero-PII check, cross-tenant `403`/`404`, read-only `AnalyticsAgentPort`). **56/56 passed in one uninterrupted `mvn clean package` run.**
+- **Frontend Vitest:** `UnifiedDashboardView.test.tsx` (**18/18 passed across 8/8 files**).
+- **Playwright Chromium E2E:** `tests/e2e/specs/sprint10-analytics-dashboard.spec.ts`. **9/9 passed together (`37.1s`) against isolated PG 17.**

@@ -18,15 +18,15 @@
 | `GOS-006` | Service catalogue | MVP (Implemented S6) | `P0` | `FR-005` |
 | `GOS-007` | Appointment booking | MVP (Implemented S6) | `P0` | `FR-006` |
 | `GOS-008` | Lead management | MVP (Implemented S4) | `P0` | `FR-007` |
-| `GOS-009` | Basic analytics dashboard | MVP | `P1` | `FR-009`, `UX-001` |
+| `GOS-009` | Basic analytics dashboard | MVP (Unified S10) | `P1` | `FR-009`, `UX-001` |
 | `GOS-010` | Agent registry and tool interfaces | MVP (Implemented S7) | `P1` | `AI-001`, `AI-002`, `AI-003` |
 | `GOS-011` | AI-assisted booking | MVP (Implemented S7) | `P1` | `AI-003`, `AI-006`, `AI-007` |
 | `GOS-012` | Human approval system | MVP (Implemented S7) | `P0` | `AI-004`, `AI-005` |
 | `GOS-013` | Consent-based bulk messaging | Phase 2 (Implemented S8) | `P2` | `FR-008`, `FR-012`, `FR-014` |
 | `GOS-014` | Facebook/Instagram advertising | Phase 2 (Implemented S9) | `P2` | `FR-008`, `RPT-002` |
 | `GOS-015` | Social media publishing | Phase 2 (Foundation S9) | `P2` | `FR-013` |
-| `GOS-016` | Advanced marketing analytics | Phase 2 | `P2` | `RPT-001`, `RPT-002`, `RPT-003` |
-| `GOS-017` | Customizable dashboard | Phase 2 | `P2` | `FR-010`, `UX-002`, `UX-003` |
+| `GOS-016` | Advanced marketing analytics | Phase 2 (Implemented S10) | `P2` | `RPT-001`, `RPT-002`, `RPT-003` |
+| `GOS-017` | Customizable dashboard | Phase 2 (Implemented S10) | `P2` | `FR-010`, `UX-002`, `UX-003` |
 | `GOS-018` | Multi-agent orchestration | Phase 2 | `P2` | `AI-003` (L3/L4) |
 | `GOS-019` | Agency management | Phase 3 | `P3` | `ENT-001` |
 | `GOS-020` | Enterprise customization | Phase 3 | `P3` | `ENT-002`, `ENT-003` |

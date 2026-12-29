@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Megaphone,
   Menu,
@@ -43,10 +44,12 @@ import BookingView from './features/booking/BookingView';
 import AgentsView from './features/agent/AgentsView';
 import BroadcastsView from './features/broadcast/BroadcastsView';
 import AdsView from './features/ads/AdsView';
+import UnifiedDashboardView from './features/analytics/UnifiedDashboardView';
 
-type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'agents' | 'broadcasts' | 'ads' | 'workspace';
+type ActiveTab = 'overview' | 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'agents' | 'broadcasts' | 'ads' | 'workspace';
 
 const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
+  { id: 'overview', label: 'Unified Dashboard', icon: LayoutGrid },
   { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'leads', label: 'Leads', icon: Target },
@@ -124,7 +127,8 @@ export default function App() {
       'bc-runtime', 'bc-segments', 'bc-campaigns', 'bc-approvals', 'bc-analytics', 'bc-recipients', 'bc-dead-letters',
       'wf-defs', 'wf-execs',
       'ads-runtime', 'ads-connections', 'ads-accounts', 'ads-sync-jobs', 'ads-campaigns',
-      'ads-approvals', 'ads-analytics', 'ads-attributions', 'ads-conversions', 'social-posts']
+      'ads-approvals', 'ads-analytics', 'ads-attributions', 'ads-conversions', 'social-posts',
+      'an-overview', 'an-templates', 'an-dashboards', 'an-exports']
       .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
@@ -233,7 +237,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 9 · Meta Ads & Attribution'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 10 · Unified Analytics & Dashboards'}
               </p>
             </div>
           </div>
@@ -294,7 +298,9 @@ export default function App() {
           ) : showNewBusiness || (!tenantsQuery.isLoading && tenants.length === 0) ? (
             <OnboardingView onCreated={handleBusinessCreated} />
           ) : activeTenant ? (
-            activeTab === 'crm-dashboard' ? (
+            activeTab === 'overview' ? (
+              <UnifiedDashboardView tenant={activeTenant} />
+            ) : activeTab === 'crm-dashboard' ? (
               <CrmDashboardView tenantId={activeTenant.id} />
             ) : activeTab === 'customers' ? (
               <CustomersView tenant={activeTenant} user={user} />

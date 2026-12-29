@@ -42,12 +42,12 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void appliesV1ToV8MigrationsAndCreatesExpectedTablesAndConstraints() {
+    void appliesV1ToV9MigrationsAndCreatesExpectedTablesAndConstraints() {
         Integer appliedCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8') AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9') AND success = TRUE",
                 Integer.class
         );
-        assertThat(appliedCount).isEqualTo(8);
+        assertThat(appliedCount).isEqualTo(9);
 
         List<String> tables = jdbcTemplate.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
@@ -68,7 +68,9 @@ class FlywayMigrationIntegrationTest {
                 "workflow_definitions", "workflow_executions", "workflow_steps",
                 "ad_connections", "ad_accounts", "ad_campaigns", "ad_sets", "ad_creatives",
                 "ad_insights", "ad_approvals", "ad_sync_jobs", "lead_attributions", "conversion_events",
-                "social_post_drafts"
+                "social_post_drafts",
+                "dashboard_templates", "dashboards", "dashboard_widgets",
+                "dashboard_preferences", "analytics_snapshots", "report_exports"
         );
 
         Integer v3v4v5Constraints = jdbcTemplate.queryForObject(
