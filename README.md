@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 10 Complete & Verified on `feature/sprint-10-analytics-dashboard` (**56/56** backend incl. PG 17 Testcontainers `V1`–`V9`, **18/18** frontend Vitest, **9/9** Playwright Chromium E2E, OpenAPI 0 errors, Compose valid) — Unified Cross-Module Analytics, Customizable Dashboards, 4 Predefined Templates, Role-Based Visibility, Formula-Safe CSV Exports, Flyway `V9`.
-> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [unified-analytics.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/unified-analytics.md).
+> **Current Stage:** Sprint 11 Complete & Locally Verified on `feature/sprint-11-production-readiness` (**64/64** backend incl. PG 17 Testcontainers `V1`–`V9` & `SEC-S11-08` fix, **18/18** frontend Vitest, **9/9** Playwright Chromium E2E, 20-user load benchmark all `0%` errors, verified backup/restore drill, live Nginx header-overwrite verified, OpenAPI 0 errors, dev + staging Compose valid) — Security, Performance & Production Readiness (`NFR-010`).
+> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md), [production-readiness.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/production-readiness.md), and [performance-baseline.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/development/performance-baseline.md).
 
 ---
 

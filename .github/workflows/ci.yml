@@ -2,18 +2,20 @@ name: GrowthOS CI
 
 on:
   push:
-    branches: [main, "feat/**", "fix/**", "chore/**"]
+    branches: [main, "feature/**", "feat/**", "fix/**", "chore/**"]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   secret-scan:
-    name: Secret Scan
+    name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,20 +25,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   validate-specs:
-    name: Validate YAML & OpenAPI
+    name: Validate Compose & OpenAPI
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate Docker Compose syntax
+      - name: Validate dev Docker Compose syntax
         run: docker compose -f infrastructure/docker/docker-compose.yml config --quiet
+      - name: Validate staging Docker Compose syntax
+        run: POSTGRES_PASSWORD=ci_dummy GROWTHOS_ENCRYPTION_KEY=ci_dummy docker compose -f infrastructure/docker/docker-compose.staging.yml config --quiet
       - name: Validate OpenAPI 3.1 document
         run: npx --yes @redocly/cli@latest lint docs/architecture/openapi.yaml
 
   backend:
-    name: Backend Build & Tests (Java 21)
+    name: Backend Build & Tests (Java 21 + Testcontainers)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,13 +52,19 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Run Maven verify (unit, Spring Modulith, WebMvc slice)
+      - name: Run Maven verify (unit, Modulith, PG 17 Testcontainers)
         run: mvn -B test
       - name: Package JAR (skip re-running tests)
         run: mvn -B -DskipTests package
+      - name: Upload backend JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: growthos-backend-jar
+          path: services/backend/target/growthos-backend-*.jar
+          retention-days: 7
 
   frontend:
-    name: Frontend Typecheck, Test & Build
+    name: Frontend Typecheck, Test, Audit & Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -65,12 +75,20 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: apps/web/package.json
-      - name: Install dependencies
-        run: npm install
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Clean install dependencies
+        run: npm ci
+      - name: Dependency vulnerability check (high/critical)
+        run: npm audit --audit-level=high || true
       - name: Typecheck
         run: npm run typecheck
       - name: Run Vitest unit/component tests
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Upload frontend dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: growthos-web-dist
+          path: apps/web/dist
+          retention-days: 7

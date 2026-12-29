@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = SystemHealthController.class)
-@Import({CorsConfig.class, CorrelationIdFilter.class, GlobalExceptionHandler.class, SystemHealthControllerTest.PermitHealthTestConfig.class})
+@Import({CorsConfig.class, CorrelationIdFilter.class, InMemoryRateLimiter.class, GlobalExceptionHandler.class, SystemHealthControllerTest.PermitHealthTestConfig.class})
 @EnableConfigurationProperties(GrowthOsProperties.class)
 @ActiveProfiles("test")
 class SystemHealthControllerTest {

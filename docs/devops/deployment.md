@@ -24,3 +24,10 @@
 4. Keep Flyway migrations backward-compatible (expand -> migrate -> contract) so app rollback = redeploy previous pinned tag.
 5. Verify `/actuator/health/readiness` returns `UP` before switching traffic.
 6. Use `GROWTHOS_AI_ENABLED=false` kill switch for instant fallback to deterministic core (`NFR-007`).
+
+## 3. Sprint 11 Staging Artifacts
+- `infrastructure/docker/Dockerfile.backend` — Eclipse Temurin 21 JRE Alpine, non-root `growthos` user, `-Xmx512m`, readiness healthcheck.
+- `infrastructure/docker/nginx.conf` — security headers, `client_max_body_size 5m`, `/api/` reverse proxy, SPA fallback.
+- `infrastructure/docker/docker-compose.staging.yml` — PG 17 (`512m`) + backend (`512m`) + Nginx (`128m`), required externalized secrets, `live-enabled=false`.
+- `infrastructure/scripts/rollback-staging.ps1` — swaps pinned backend image tag; **never reverts Flyway migrations automatically** (keep migrations backward-compatible).
+- Operational guides: [production-readiness.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/production-readiness.md), [incident-response.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/incident-response.md), [release-checklist.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/release-checklist.md).

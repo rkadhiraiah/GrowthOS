@@ -1,5 +1,7 @@
 # Production safety profile: requires externalized DB secrets, real auth, and live adapters.
 springdoc:
+  api-docs:
+    enabled: false
   swagger-ui:
     enabled: false
 
@@ -7,8 +9,16 @@ management:
   endpoint:
     health:
       show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
 
 server:
+  max-http-request-header-size: 16KB
+  error:
+    include-message: never
+    include-stacktrace: never
   servlet:
     session:
       cookie:
@@ -16,8 +26,16 @@ server:
         http-only: true
         same-site: lax
 
+spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
 growthos:
   dev-auth-enabled: false
+  rate-limit:
+    trusted-proxies: ${GROWTHOS_TRUSTED_PROXIES:}
   whatsapp-adapter: ${GROWTHOS_WHATSAPP_ADAPTER:whatsapp-cloud}
   meta-ads-adapter: ${GROWTHOS_META_ADS_ADAPTER:meta-ads}
   social-adapter: ${GROWTHOS_SOCIAL_ADAPTER:meta-social}

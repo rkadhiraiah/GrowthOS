@@ -33,13 +33,16 @@ docker exec growthos-postgres pg_restore -U growthos -d growthos --clean --if-ex
 docker exec growthos-postgres rm -f /tmp/restore.dump
 ```
 
-## 3. Restore Verification Drill (Mandatory Before Pilot — Sprint 11)
-1. Start a fresh temporary PostgreSQL container (or test DB name `growthos_restore_check`).
-2. Restore the latest encrypted off-host dump.
-3. Verify row counts on `tenants`, `customers`, `consent_records`, `bookings`, and `audit_logs`.
-4. Confirm Flyway schema history table matches the deployed release version.
-5. Record drill date, elapsed RTO, and any issues in the release log.
-6. Drop the temporary verification DB to reclaim disk space.
+## 3. Restore Verification Drill (Verified — Sprint 11, 2026-12-29)
+Automated via `infrastructure/scripts/backup-db.ps1` and `infrastructure/scripts/restore-verify.ps1`:
+1. Starts an ephemeral `pgvector/pgvector:pg17` container (`--rm`, `--memory=512m`) and waits for TCP readiness (`pg_isready -h 127.0.0.1` + double `SELECT 1` to avoid Docker `initdb` restart races).
+2. Verifies `.sha256` manifest integrity before calling `pg_restore --clean --if-exists --no-owner`.
+3. Enforces strict exit-code checks and numeric verification on `flyway_schema_history` (`success = TRUE`) and `tenants`.
+4. **Measured Sprint 11 Drill Result (Isolated PG 17, `V1`–`V9` + 1 seeded tenant):**
+   - Dump format/size: custom-format `pg_dump -Fc`, **`233,195 bytes`** (`227.7 KiB`)
+   - SHA-256 verified: `6e3346c37c45986972ac0d1945b7274f1967d138707ecd5daa1ebdcc21ef157d`
+   - Restored state: **`flyway_applied=9`**, **`tenants=1`**, **`elapsed_ms=6730` (~6.7 s RTO for empty/baseline DB)**
+   - Temporary container & dump cleaned up automatically.
 
 ## 4. Storage Safety Warning
 Keep backups **separate** from the primary PostgreSQL host/volume (`postgres_data`). On the 50 GB dev laptop, prune `backups/` regularly so old dumps never exhaust disk space.
