@@ -294,9 +294,20 @@ public class BookingService {
         tenantAuth.requireActiveMember(actor.userId(), tenantId);
         BookingStatus status = (statusRaw == null || statusRaw.isBlank()) ? null
                 : BookingStatus.valueOf(statusRaw.trim().toUpperCase(Locale.ROOT));
-        Page<BookingEntity> res = bookingRepository.search(
-                tenantId, branchId, resourceId, status, fromAt, toAt,
-                PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size))
+        org.springframework.data.jpa.domain.Specification<BookingEntity> spec = (root, query, cb) -> {
+            java.util.List<jakarta.persistence.criteria.Predicate> preds = new java.util.ArrayList<>();
+            preds.add(cb.equal(root.get("tenantId"), tenantId));
+            if (branchId != null) preds.add(cb.equal(root.get("branchId"), branchId));
+            if (resourceId != null) preds.add(cb.equal(root.get("resourceId"), resourceId));
+            if (status != null) preds.add(cb.equal(root.get("status"), status));
+            if (fromAt != null) preds.add(cb.greaterThanOrEqualTo(root.get("startAt"), fromAt));
+            if (toAt != null) preds.add(cb.lessThan(root.get("startAt"), toAt));
+            return cb.and(preds.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+        Page<BookingEntity> res = bookingRepository.findAll(
+                spec,
+                PageRequest.of(PageResponse.clampPage(page), PageResponse.clampSize(size),
+                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "startAt"))
         );
         return new PageResponse<>(
                 res.getContent().stream().map(b -> toResponse(tenantId, b)).toList(),

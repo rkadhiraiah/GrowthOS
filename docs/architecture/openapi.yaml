@@ -905,49 +905,137 @@ paths:
                   currency: { type: string }
                   medianFirstResponseSeconds: { type: integer }
 
-  /agents:
+  /tenants/{tenantId}/agents:
     get:
       tags: [Agents & Approvals]
       summary: List registered tenant AI agents (GOS-010)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Agent list }
+        "200": { description: Tenant agent definitions }
 
-  /agent-tools:
+  /tenants/{tenantId}/agents/{agentId}:
+    patch:
+      tags: [Agents & Approvals]
+      summary: Update agent configuration, allowlist, autonomy, or budgets (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: agentId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Updated agent definition }
+        "403": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/agent-tools:
     get:
       tags: [Agents & Approvals]
-      summary: List MCP-compatible tool definitions & risk tiers (GOS-010)
+      summary: List MCP-compatible tool definitions & permission levels (GOS-010)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "200": { description: Tool registry }
 
-  /approvals:
+  /tenants/{tenantId}/agents/execute:
+    post:
+      tags: [Agents & Approvals]
+      summary: Execute a tenant-scoped agent via AgentGateway (GOS-011)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      responses:
+        "201": { description: Execution result (may pause at WAITING_FOR_APPROVAL) }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/agent-executions:
     get:
       tags: [Agents & Approvals]
-      summary: List pending human approval requests (GOS-012, NFR-005)
+      summary: List paginated agent executions
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Paginated executions }
+
+  /tenants/{tenantId}/agent-executions/{executionId}:
+    get:
+      tags: [Agents & Approvals]
+      summary: Retrieve agent execution details
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: executionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Execution detail }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/agent-executions/{executionId}/tool-calls:
+    get:
+      tags: [Agents & Approvals]
+      summary: List sanitized tool-call history and policy decisions
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: executionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Tool-call history }
+
+  /tenants/{tenantId}/agent-usage/summary:
+    get:
+      tags: [Agents & Approvals]
+      summary: Real database-aggregated agent execution, token, and estimated cost summary
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Usage summary }
+
+  /tenants/{tenantId}/approvals:
+    get:
+      tags: [Agents & Approvals]
+      summary: List pending or historical human approval requests (GOS-012, NFR-005)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, EXPIRED] } }
       responses:
         "200": { description: Approval queue }
 
-  /approvals/{approvalId}/decision:
+  /tenants/{tenantId}/approvals/{approvalId}/decision:
     post:
       tags: [Agents & Approvals]
-      summary: Approve or reject a sensitive action (GOS-012, NFR-005, NFR-008)
+      summary: Approve or reject an immutable SHA-256-bound agent operation (manager only)
       parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: approvalId, in: path, required: true, schema: { type: string, format: uuid } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [decision]
-              properties:
-                decision: { type: string, enum: [APPROVE, REJECT] }
-                note: { type: string }
       responses:
-        "200": { description: Decision recorded & executed if approved }
+        "200": { description: Decision recorded and executed at most once if approved }
         "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+
+  /tenants/{tenantId}/agent-memory:
+    get:
+      tags: [Agents & Approvals]
+      summary: List tenant-scoped agent memory entries for a scopeKey
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: agentKey, in: query, schema: { type: string } }
+        - { name: scopeKey, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Memory entries }
+
+  /tenants/{tenantId}/agent-evaluations/run:
+    post:
+      tags: [Agents & Approvals]
+      summary: Run fixed 8-case Booking Agent safety and policy evaluation suite (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Evaluation results }
+
+  /tenants/{tenantId}/agent-evaluations:
+    get:
+      tags: [Agents & Approvals]
+      summary: List persisted agent evaluation results
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Evaluation history }
 
   /dev/mock-whatsapp/inbound:
     post:

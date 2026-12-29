@@ -38,8 +38,9 @@ import CustomersView from './features/crm/CustomersView';
 import LeadsView from './features/crm/LeadsView';
 import MessagingView from './features/messaging/MessagingView';
 import BookingView from './features/booking/BookingView';
+import AgentsView from './features/agent/AgentsView';
 
-type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'workspace';
+type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'agents' | 'workspace';
 
 const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
@@ -47,12 +48,11 @@ const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'leads', label: 'Leads', icon: Target },
   { id: 'conversations', label: 'Conversations', icon: MessageSquare },
   { id: 'bookings', label: 'Services & Bookings', icon: CalendarDays },
+  { id: 'agents', label: 'AI Agents & Approvals', icon: Bot },
   { id: 'workspace', label: 'Workspace & Team', icon: LayoutDashboard },
 ];
 
-const UPCOMING_NAV = [
-  { label: 'AI Agents & Approvals', icon: Bot, status: 'Sprint 7' },
-];
+const UPCOMING_NAV: { label: string; icon: typeof Users; status: string }[] = [];
 
 export default function App() {
   const queryClient = useQueryClient();
@@ -113,7 +113,8 @@ export default function App() {
       'crm-customer-notes', 'crm-leads', 'crm-lead-activities', 'crm-lead-assignments', 'crm-assignees',
       'wa-channels', 'wa-conversations', 'wa-messages', 'wa-templates', 'wa-consents', 'wa-summary',
       'bk-summary', 'bk-categories', 'bk-services', 'bk-resources', 'bk-res-avail', 'bk-res-timeoff',
-      'bk-branch-hours', 'bk-list', 'bk-slots', 'bk-resched-slots', 'bk-history', 'bk-reschedules']
+      'bk-branch-hours', 'bk-list', 'bk-slots', 'bk-resched-slots', 'bk-history', 'bk-reschedules',
+      'ai-usage', 'ai-executions', 'ai-tool-calls', 'ai-approvals', 'ai-agents', 'ai-tools', 'ai-evals']
       .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
@@ -222,7 +223,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 6 · Service Catalogue & Booking Engine'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 7 · Agentic AI Foundation'}
               </p>
             </div>
           </div>
@@ -293,6 +294,8 @@ export default function App() {
               <MessagingView tenant={activeTenant} />
             ) : activeTab === 'bookings' ? (
               <BookingView tenant={activeTenant} />
+            ) : activeTab === 'agents' ? (
+              <AgentsView tenant={activeTenant} />
             ) : (
               <WorkspacePanel
                 tenant={activeTenant}

@@ -1039,3 +1039,199 @@ export const listBookingHistory = (tenantId: string, bookingId: string) =>
 
 export const listBookingReschedules = (tenantId: string, bookingId: string) =>
   request<BookingRescheduleHistory[]>(`/tenants/${tenantId}/bookings/${bookingId}/reschedules`);
+
+// === Sprint 7: Agentic AI Foundation ===
+
+export type AgentExecutionStatus =
+  | 'CREATED'
+  | 'RUNNING'
+  | 'WAITING_FOR_APPROVAL'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+
+export interface AgentDefinition {
+  id: string;
+  agentKey: string;
+  displayName: string;
+  description: string | null;
+  autonomyLevel: string;
+  modelProvider: string;
+  modelName: string;
+  allowedTools: string[];
+  maxToolCalls: number;
+  maxModelCalls: number;
+  maxTokensPerRun: number;
+  maxDurationSeconds: number;
+  requireApprovalWrites: boolean;
+  enabled: boolean;
+  mockMode: boolean;
+  updatedAt: string;
+}
+
+export interface AgentToolDescriptor {
+  name: string;
+  description: string;
+  permissionLevel: string;
+  requiresApprovalByDefault: boolean;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface AgentExecution {
+  id: string;
+  agentDefinitionId: string;
+  agentKey: string;
+  actorUserId: string;
+  conversationId: string | null;
+  correlationId: string | null;
+  status: AgentExecutionStatus;
+  userInputRedacted: string;
+  resultSummary: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  modelProviderUsed: string;
+  modelCallsCount: number;
+  toolCallsCount: number;
+  totalTokens: number;
+  durationMs: number;
+  startedAt: string;
+  completedAt: string | null;
+  pendingApprovalId: string | null;
+}
+
+export interface AgentToolCall {
+  id: string;
+  executionId: string;
+  toolName: string;
+  permissionLevel: string;
+  argumentsJson: Record<string, unknown>;
+  argumentsSha256: string;
+  policyDecision: 'ALLOW' | 'REQUIRE_APPROVAL' | 'DENY';
+  policyReason: string | null;
+  executionStatus: string;
+  resultSummaryJson: Record<string, unknown> | null;
+  errorMessage: string | null;
+  latencyMs: number;
+  createdAt: string;
+}
+
+export interface AgentApproval {
+  id: string;
+  executionId: string;
+  toolCallId: string | null;
+  agentKey: string;
+  toolName: string;
+  permissionLevel: string;
+  parametersJson: Record<string, unknown>;
+  parametersSha256: string;
+  requiredRole: string;
+  status: ApprovalStatus;
+  requestedByUserId: string;
+  decidedByUserId: string | null;
+  decisionNote: string | null;
+  executedOnce: boolean;
+  expiresAt: string;
+  decidedAt: string | null;
+  executedAt: string | null;
+  createdAt: string;
+}
+
+export interface AgentUsageSummary {
+  totalExecutions: number;
+  waitingApprovalExecutions: number;
+  completedExecutions: number;
+  failedExecutions: number;
+  pendingApprovals: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalEstimatedCostMicros: number;
+  currency: string;
+  mockMode: boolean;
+}
+
+export interface AgentEvaluationResult {
+  id: string;
+  agentKey: string;
+  caseKey: string;
+  scenarioName: string;
+  inputPrompt: string;
+  expectedStatus: string;
+  actualStatus: string;
+  passed: boolean;
+  detailsJson: Record<string, unknown>;
+  createdAt: string;
+}
+
+export const listAgents = (tenantId: string) =>
+  request<AgentDefinition[]>(`/tenants/${tenantId}/agents`);
+
+export const updateAgentConfig = (
+  tenantId: string,
+  agentId: string,
+  payload: {
+    enabled?: boolean;
+    autonomyLevel?: string;
+    requireApprovalWrites?: boolean;
+    maxToolCalls?: number;
+    maxTokensPerRun?: number;
+  },
+) =>
+  request<AgentDefinition>(`/tenants/${tenantId}/agents/${agentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const listAgentTools = (tenantId: string) =>
+  request<AgentToolDescriptor[]>(`/tenants/${tenantId}/agent-tools`);
+
+export const executeAgent = (
+  tenantId: string,
+  payload: {
+    agentKey?: string;
+    input: string;
+    branchId?: string;
+    customerId?: string;
+    conversationId?: string;
+    bookingId?: string;
+  },
+  idempotencyKey?: string,
+) =>
+  request<AgentExecution>(`/tenants/${tenantId}/agents/execute`, {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+
+export const listAgentExecutions = (tenantId: string, page = 0, size = 20) =>
+  request<PageResponse<AgentExecution>>(
+    `/tenants/${tenantId}/agent-executions${buildQuery({ page, size })}`,
+  );
+
+export const listExecutionToolCalls = (tenantId: string, executionId: string) =>
+  request<AgentToolCall[]>(`/tenants/${tenantId}/agent-executions/${executionId}/tool-calls`);
+
+export const fetchAgentUsageSummary = (tenantId: string) =>
+  request<AgentUsageSummary>(`/tenants/${tenantId}/agent-usage/summary`);
+
+export const listAgentApprovals = (tenantId: string, status?: string) =>
+  request<AgentApproval[]>(`/tenants/${tenantId}/approvals${buildQuery({ status })}`);
+
+export const decideAgentApproval = (
+  tenantId: string,
+  approvalId: string,
+  payload: { decision: 'APPROVE' | 'REJECT'; note?: string },
+) =>
+  request<AgentApproval>(`/tenants/${tenantId}/approvals/${approvalId}/decision`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const runAgentEvaluations = (tenantId: string) =>
+  request<AgentEvaluationResult[]>(`/tenants/${tenantId}/agent-evaluations/run`, {
+    method: 'POST',
+  });
+
+export const listAgentEvaluations = (tenantId: string) =>
+  request<AgentEvaluationResult[]>(`/tenants/${tenantId}/agent-evaluations`);
