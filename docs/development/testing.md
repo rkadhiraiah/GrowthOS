@@ -72,3 +72,10 @@ Never fabricate test execution results or mark an external integration tested wh
   6. `cross-tenant-security.spec.ts` — Tenant B rejected (`403`) across Tenant A CRM, WhatsApp, Services, Bookings, Agents, Approvals, Memory, and Execute APIs; zero leakage in UI.
 - **Real Application Defect Caught & Fixed:** `BookingRepository.search` failed on PostgreSQL 17 with `SQLState: 42P18` (`could not determine data type of parameter $8`) when optional `fromAt`/`toAt` filters were null; replaced with dynamic `Specification<BookingEntity>` and added regression test in `Sprint6ServicesBookingsIntegrationTest` (**42/42 backend tests passed**).
 - **Artifacts:** Screenshots on failure, traces on first retry, HTML report generated at `tests/e2e/playwright-report/`.
+
+## Sprint 8 Test Coverage
+
+- **Backend Unit & Architecture:** `ModularityTests` (verifies `campaign` and `automation` Spring Modulith boundaries), `RetryPolicyTest` (bounded exponential backoff), `CampaignCanonicalHasherTest` (deterministic SHA-256 hashing & template rendering).
+- **Backend PostgreSQL 17 Testcontainers:** `FlywayMigrationIntegrationTest` (asserts `V1`–`V7` and all 10 Sprint 8 tables) and `Sprint8BroadcastsAutomationIntegrationTest` (segment filter allowlist, preview exclusions, unapproved template block, spending cap, RBAC `403`, approval invalidation on edit, replay block, consent withdrawn after approval & before dispatch, 2-thread concurrent `FOR UPDATE SKIP LOCKED` dispatch, live `META_CLOUD` hard-block to dead-letter, workflow allowlist & post-commit `CONSENT_WITHDRAWN` execution, cross-tenant `403`, draft-only `BroadcastAgentPort`).
+- **Frontend Vitest:** `BroadcastsViews.test.tsx` (live-disabled banner, pending approval badge, tab switching).
+- **Playwright Chromium E2E:** `tests/e2e/specs/sprint8-broadcasts-automation.spec.ts` (end-to-end customer, mock WA channel/template/consent, segment, broadcast lifecycle, deterministic workflow test run).

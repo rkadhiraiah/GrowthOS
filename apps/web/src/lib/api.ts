@@ -1235,3 +1235,312 @@ export const runAgentEvaluations = (tenantId: string) =>
 
 export const listAgentEvaluations = (tenantId: string) =>
   request<AgentEvaluationResult[]>(`/tenants/${tenantId}/agent-evaluations`);
+
+// === Sprint 8: Consent-Based Broadcasts & Workflow Automation ===
+
+export type BroadcastStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SCHEDULED'
+  | 'RUNNING'
+  | 'PAUSED'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'FAILED';
+
+export interface BroadcastRuntimeInfo {
+  liveSendingEnabled: boolean;
+  mode: string;
+}
+
+export interface AudienceSegment {
+  id: string;
+  name: string;
+  description: string | null;
+  filtersJson: Record<string, string>;
+  createdAt: string;
+}
+
+export interface RecipientPreviewRow {
+  customerId: string;
+  customerName: string;
+  phone: string | null;
+  eligible: boolean;
+  exclusionReason: string | null;
+}
+
+export interface AudiencePreview {
+  totalMatched: number;
+  eligibleCount: number;
+  excludedNoConsent: number;
+  excludedNoPhone: number;
+  excludedArchived: number;
+  estimatedCostMinor: number;
+  currency: string;
+  sample: RecipientPreviewRow[];
+}
+
+export interface BroadcastCampaign {
+  id: string;
+  name: string;
+  description: string | null;
+  segmentId: string | null;
+  channelConnectionId: string;
+  templateId: string;
+  templateParamsJson: Record<string, string>;
+  status: BroadcastStatus;
+  maxRecipients: number;
+  rateLimitPerMinute: number;
+  spendingLimitMinor: number;
+  estimatedRecipientCount: number;
+  estimatedCostMinor: number;
+  currency: string;
+  scheduledAt: string | null;
+  approvalSnapshotSha256: string | null;
+  approvedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface BroadcastApproval {
+  id: string;
+  campaignId: string;
+  snapshotJson: Record<string, unknown>;
+  snapshotSha256: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'INVALIDATED' | 'EXPIRED';
+  requestedBy: string;
+  decidedBy: string | null;
+  decisionNote: string | null;
+  expiresAt: string;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface BroadcastRecipient {
+  id: string;
+  customerId: string;
+  customerName: string;
+  phoneNormalized: string | null;
+  status: string;
+  skipReason: string | null;
+  idempotencyKey: string;
+  messageId: string | null;
+  providerMessageId: string | null;
+  estimatedCostMinor: number;
+  dispatchedAt: string | null;
+}
+
+export interface BroadcastAnalytics {
+  campaignId: string;
+  status: BroadcastStatus;
+  totalRecipients: number;
+  queued: number;
+  sent: number;
+  delivered: number;
+  read: number;
+  failed: number;
+  skippedConsent: number;
+  skippedNoPhone: number;
+  skippedLimit: number;
+  pendingReconciliation: number;
+  deadLetterCount: number;
+  estimatedCostMinor: number;
+  committedCostMinor: number;
+  currency: string;
+}
+
+export interface DispatchRunResult {
+  claimed: number;
+  sent: number;
+  skippedConsent: number;
+  retried: number;
+  deadLettered: number;
+  pendingReconciliation: number;
+}
+
+export interface DeadLetterJob {
+  id: string;
+  campaignId: string;
+  jobId: string;
+  recipientId: string;
+  reasonCode: string;
+  errorSummary: string | null;
+  attemptCount: number;
+  resolved: boolean;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface WorkflowDefinition {
+  id: string;
+  name: string;
+  description: string | null;
+  triggerEvent: string;
+  conditionsJson: Record<string, string>;
+  actionsJson: Record<string, string>[];
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface WorkflowExecution {
+  id: string;
+  workflowId: string;
+  triggerEvent: string;
+  sourceRef: string | null;
+  status: string;
+  summary: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface WorkflowStep {
+  id: string;
+  executionId: string;
+  stepIndex: number;
+  actionType: string;
+  status: string;
+  detailsJson: Record<string, unknown>;
+  errorMessage: string | null;
+  executedAt: string;
+}
+
+export const fetchBroadcastRuntime = (tenantId: string) =>
+  request<BroadcastRuntimeInfo>(`/tenants/${tenantId}/broadcast-runtime`);
+
+export const listSegments = (tenantId: string) =>
+  request<AudienceSegment[]>(`/tenants/${tenantId}/segments`);
+
+export const createSegment = (
+  tenantId: string,
+  payload: { name: string; description?: string; filters: Record<string, string> },
+) =>
+  request<AudienceSegment>(`/tenants/${tenantId}/segments`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const previewSegment = (tenantId: string, segmentId: string, unitCostMinor = 80, currency = 'INR') =>
+  request<AudiencePreview>(
+    `/tenants/${tenantId}/segments/${segmentId}/preview${buildQuery({ unitCostMinor, currency })}`,
+    { method: 'POST' },
+  );
+
+export const listBroadcasts = (tenantId: string) =>
+  request<BroadcastCampaign[]>(`/tenants/${tenantId}/broadcasts`);
+
+export const createBroadcast = (
+  tenantId: string,
+  payload: {
+    name: string;
+    description?: string;
+    segmentId?: string;
+    channelConnectionId: string;
+    templateId: string;
+    templateParams?: Record<string, string>;
+    maxRecipients?: number;
+    rateLimitPerMinute?: number;
+    spendingLimitMinor?: number;
+    currency?: string;
+    scheduledAt?: string;
+  },
+) =>
+  request<BroadcastCampaign>(`/tenants/${tenantId}/broadcasts`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const previewBroadcast = (tenantId: string, campaignId: string) =>
+  request<AudiencePreview>(`/tenants/${tenantId}/broadcasts/${campaignId}/preview`, { method: 'POST' });
+
+export const submitBroadcast = (tenantId: string, campaignId: string) =>
+  request<BroadcastApproval>(`/tenants/${tenantId}/broadcasts/${campaignId}/submit`, { method: 'POST' });
+
+export const decideBroadcastApproval = (
+  tenantId: string,
+  campaignId: string,
+  payload: { approvalId: string; approve: boolean; note?: string },
+) =>
+  request<BroadcastApproval>(`/tenants/${tenantId}/broadcasts/${campaignId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const scheduleBroadcast = (tenantId: string, campaignId: string, scheduledAt?: string) =>
+  request<BroadcastCampaign>(`/tenants/${tenantId}/broadcasts/${campaignId}/schedule`, {
+    method: 'POST',
+    body: JSON.stringify(scheduledAt ? { scheduledAt } : {}),
+  });
+
+export const dispatchBroadcastNow = (tenantId: string, campaignId: string, batchSize = 25) =>
+  request<DispatchRunResult>(
+    `/tenants/${tenantId}/broadcasts/${campaignId}/dispatch-now${buildQuery({ batchSize })}`,
+    { method: 'POST' },
+  );
+
+export const pauseBroadcast = (tenantId: string, campaignId: string) =>
+  request<BroadcastCampaign>(`/tenants/${tenantId}/broadcasts/${campaignId}/pause`, { method: 'POST' });
+
+export const resumeBroadcast = (tenantId: string, campaignId: string) =>
+  request<BroadcastCampaign>(`/tenants/${tenantId}/broadcasts/${campaignId}/resume`, { method: 'POST' });
+
+export const cancelBroadcast = (tenantId: string, campaignId: string) =>
+  request<BroadcastCampaign>(`/tenants/${tenantId}/broadcasts/${campaignId}/cancel`, { method: 'POST' });
+
+export const listBroadcastRecipients = (tenantId: string, campaignId: string) =>
+  request<BroadcastRecipient[]>(`/tenants/${tenantId}/broadcasts/${campaignId}/recipients`);
+
+export const listBroadcastApprovals = (tenantId: string) =>
+  request<BroadcastApproval[]>(`/tenants/${tenantId}/broadcast-approvals`);
+
+export const fetchBroadcastAnalytics = (tenantId: string, campaignId: string) =>
+  request<BroadcastAnalytics>(`/tenants/${tenantId}/broadcasts/${campaignId}/analytics`);
+
+export const listDeadLetters = (tenantId: string) =>
+  request<DeadLetterJob[]>(`/tenants/${tenantId}/dead-letters`);
+
+export const resolveDeadLetter = (tenantId: string, deadLetterId: string, note: string) =>
+  request<DeadLetterJob>(`/tenants/${tenantId}/dead-letters/${deadLetterId}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  });
+
+export const listWorkflows = (tenantId: string) =>
+  request<WorkflowDefinition[]>(`/tenants/${tenantId}/workflows`);
+
+export const createWorkflow = (
+  tenantId: string,
+  payload: {
+    name: string;
+    description?: string;
+    triggerEvent: string;
+    conditions?: Record<string, string>;
+    actions: Record<string, string>[];
+    enabled?: boolean;
+  },
+) =>
+  request<WorkflowDefinition>(`/tenants/${tenantId}/workflows`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const toggleWorkflow = (tenantId: string, workflowId: string, enabled: boolean) =>
+  request<WorkflowDefinition>(`/tenants/${tenantId}/workflows/${workflowId}/toggle`, {
+    method: 'PATCH',
+    body: JSON.stringify({ enabled }),
+  });
+
+export const triggerWorkflowManual = (tenantId: string, workflowId: string, sourceRef?: string) =>
+  request<WorkflowExecution>(`/tenants/${tenantId}/workflows/${workflowId}/trigger`, {
+    method: 'POST',
+    body: JSON.stringify({ sourceRef: sourceRef || 'manual-ui' }),
+  });
+
+export const listWorkflowExecutions = (tenantId: string) =>
+  request<WorkflowExecution[]>(`/tenants/${tenantId}/workflow-executions`);
+
+export const listWorkflowSteps = (tenantId: string, executionId: string) =>
+  request<WorkflowStep[]>(`/tenants/${tenantId}/workflow-executions/${executionId}/steps`);

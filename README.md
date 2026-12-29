@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 7 Complete & Verified on `feature/sprint-7-agentic-ai` (Agentic AI Runtime, Policy Engine, Immutable SHA-256 Human Approvals, MockModelProvider, Booking Agent via `BookingAgentPort`, Eval Suite, Flyway `V6` w/ 7 tables)
-> Ready for **Sprint 8: Broadcasts & Automation** (`GOS-013`, `NFR-004`) — see [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [backlog.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/backlog.md).
+> **Current Stage:** Sprint 8 Complete & Verified on `feature/sprint-8-broadcasts-automation` (47/47 backend incl. PG 17 Testcontainers, 16/16 frontend Vitest, 7/7 Playwright Chromium E2E, OpenAPI 0 errors, Compose valid) — Consent-Based Broadcasts, Durable Dispatch (`FOR UPDATE SKIP LOCKED`), SHA-256 Approval Snapshots, Deterministic Workflow Automation, Flyway `V7` w/ 10 tables. Live `META_CLOUD` broadcast sending disabled by default (`growthos.broadcast.live-enabled=false`).
+> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [broadcast-engine.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/broadcast-engine.md).
 
 ---
 

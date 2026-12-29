@@ -156,3 +156,18 @@ erDiagram
 - `approval_requests`: `id`, `tenant_id`, `run_id`, `source_type` (`AI_TOOL`/`BROADCAST`/`AD_CAMPAIGN`), `resource_summary`, `payload_json`, `required_role`, `status` (`PENDING`/`APPROVED`/`REJECTED`/`EXPIRED`), `decided_by`, `decided_at`, `expires_at`, `decision_note`
 - `knowledge_documents`: `id`, `tenant_id`, `title`, `source_type`, `storage_key`, `status`, `created_at`
 - `knowledge_embeddings`: `id`, `tenant_id`, `document_id`, `chunk_index`, `content_text`, `embedding vector(1536)` *(or configured dim)*, `metadata_json` — HNSW/IVFFlat index with mandatory `tenant_id` filtering on every query.
+
+## Sprint 8 Tables (`V7__sprint8_broadcasts_automation.sql`)
+
+All 10 tables use UUID primary keys, composite `(tenant_id, id)` foreign keys, and strict PostgreSQL `CHECK` constraints:
+
+- `audience_segments`: Saved structured CRM filter rules (`filters_json` JSONB).
+- `broadcast_campaigns`: Campaign drafts/lifecycle, limits (`max_recipients`, `rate_limit_per_minute`, `spending_limit_minor`), `approval_snapshot_sha256`.
+- `broadcast_recipients`: Per-recipient snapshot, `idempotency_key` unique per tenant, delivery/skip status (`SKIPPED_CONSENT_WITHDRAWN`, `DEAD_LETTER`, `PENDING_RECONCILIATION`, etc.).
+- `broadcast_approvals`: Immutable SHA-256 snapshot approvals with expiry and invalidation tracking.
+- `dispatch_jobs`: Durable queue indexed by `idx_dj_claimable (status, next_run_at ASC)` for concurrent `FOR UPDATE SKIP LOCKED` claiming.
+- `dispatch_attempts`: Per-attempt latency, retryable flag, provider message ID, and error summary.
+- `dead_letter_jobs`: Exhausted or non-retryable failures awaiting manager resolution.
+- `workflow_definitions`: Tenant-scoped deterministic workflows with strict trigger & action allowlists.
+- `workflow_executions`: Execution audit rows (`RUNNING`, `SUCCEEDED`, `AWAITING_APPROVAL`, `FAILED`, `SKIPPED`).
+- `workflow_steps`: Per-step deterministic execution log (`CREATE_TASK`, `RECORD_ACTIVITY`, `PREPARE_MESSAGE`, `REQUEST_APPROVAL`, `SCHEDULE_NOTIFICATION`).
