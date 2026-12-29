@@ -355,7 +355,11 @@ class Sprint6ServicesBookingsIntegrationTest {
                         .content(json.writeValueAsString(Map.of("status", "CONFIRMED"))))
                 .andExpect(status().isConflict());
 
-        // 12. Summary metrics & cross-tenant isolation on bookings GET
+        // 12. List bookings without optional date filters (PG17 null-param regression guard) + summary & cross-tenant isolation
+        mockMvc.perform(get("/api/v1/tenants/{t}/bookings", tenantA).session(ownerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(2));
+
         mockMvc.perform(get("/api/v1/tenants/{t}/bookings/summary", tenantA).session(ownerA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalBookings").value(2))

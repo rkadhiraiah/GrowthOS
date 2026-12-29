@@ -18,6 +18,7 @@ hs_err_pid*
 # Node / Vite / Playwright
 apps/web/node_modules/
 apps/web/dist/
+*.tsbuildinfo
 tests/e2e/node_modules/
 node_modules/
 dist/

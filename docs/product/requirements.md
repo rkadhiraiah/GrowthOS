@@ -19,9 +19,9 @@
 | `GOS-007` | Appointment booking | MVP (Implemented S6) | `P0` | `FR-006` |
 | `GOS-008` | Lead management | MVP (Implemented S4) | `P0` | `FR-007` |
 | `GOS-009` | Basic analytics dashboard | MVP | `P1` | `FR-009`, `UX-001` |
-| `GOS-010` | Agent registry and tool interfaces | MVP | `P1` | `AI-001`, `AI-002`, `AI-003` |
-| `GOS-011` | AI-assisted booking | MVP | `P1` | `AI-003`, `AI-006`, `AI-007` |
-| `GOS-012` | Human approval system | MVP | `P0` | `AI-004`, `AI-005` |
+| `GOS-010` | Agent registry and tool interfaces | MVP (Implemented S7) | `P1` | `AI-001`, `AI-002`, `AI-003` |
+| `GOS-011` | AI-assisted booking | MVP (Implemented S7) | `P1` | `AI-003`, `AI-006`, `AI-007` |
+| `GOS-012` | Human approval system | MVP (Implemented S7) | `P0` | `AI-004`, `AI-005` |
 | `GOS-013` | Consent-based bulk messaging | Phase 2 | `P2` | `FR-008`, `FR-012`, `FR-014` |
 | `GOS-014` | Facebook/Instagram advertising | Phase 2 | `P2` | `FR-008`, `RPT-002` |
 | `GOS-015` | Social media publishing | Phase 2 | `P2` | `FR-013` |

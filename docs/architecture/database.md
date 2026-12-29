@@ -102,8 +102,18 @@ erDiagram
 - `booking_status_history`: append-only status transitions (`previous_status`, `new_status`, `actor_user_id`, `reason`, `created_at`)
 - `booking_reschedule_history`: append-only reschedule log (`previous/new resource_id`, `start_at`, `end_at`, `actor_user_id`, `reason`, `created_at`)
 
-### Upcoming Migrations (Planned Sprints 7+)
-*(Note: Agentic AI tables, broadcasts, advertising, and automation outbox follow in Sprints 7–9.)*
+### V6 — Agentic AI Foundation (`agent` — Implemented in Sprint 7)
+*(7 tables; UUID PKs, composite `(tenant_id, id)` FKs, immutable SHA-256 approval bindings, execution idempotency, tenant-scoped memory.)*
+- `agent_definitions`: `id`, `tenant_id`, `agent_key`, `display_name`, `description`, `autonomy_level` (`L0`..`L4`), `model_provider`, `model_name`, `allowed_tools_json`, `max_tool_calls`, `max_model_calls`, `max_tokens_per_run`, `max_duration_seconds`, `require_approval_writes`, `enabled` · `UNIQUE (tenant_id, agent_key)`
+- `agent_executions`: `id`, `tenant_id`, `agent_definition_id`, `actor_user_id`, `conversation_id`, `idempotency_key` (partial unique), `correlation_id`, `status` (`CREATED`/`RUNNING`/`WAITING_FOR_APPROVAL`/`COMPLETED`/`FAILED`/`CANCELLED`), `user_input_redacted`, `result_summary`, `error_code`, `error_message`, `model_provider_used`, `model_calls_count`, `tool_calls_count`, `total_tokens`, `duration_ms`, `started_at`, `completed_at`
+- `agent_tool_calls`: `id`, `tenant_id`, `execution_id`, `tool_name`, `permission_level` (`READ`/`PREPARE`/`AUTHORIZED_WRITE`/`SENSITIVE_WRITE`), `arguments_json` (redacted), `arguments_sha256 CHAR(64)`, `policy_decision` (`ALLOW`/`REQUIRE_APPROVAL`/`DENY`), `policy_reason`, `execution_status`, `result_summary_json`, `error_message`, `latency_ms`
+- `agent_approvals`: `id`, `tenant_id`, `execution_id`, `tool_call_id`, `agent_key`, `tool_name`, `permission_level`, `parameters_json`, `parameters_sha256 CHAR(64)`, `required_role`, `status` (`PENDING`/`APPROVED`/`REJECTED`/`EXPIRED`), `requested_by_user_id`, `decided_by_user_id`, `decision_note`, `executed_once`, `expires_at`, `decided_at`, `executed_at`
+- `agent_memory`: `id`, `tenant_id`, `agent_key`, `scope_key`, `memory_key`, `content_json`, `expires_at` · `UNIQUE (tenant_id, agent_key, scope_key, memory_key)`
+- `agent_usage`: `id`, `tenant_id`, `execution_id`, `model_provider`, `model_name`, `input_tokens`, `output_tokens`, `estimated_cost_micros`, `currency CHAR(3)`, `is_estimated`, `recorded_at`
+- `agent_evaluations`: `id`, `tenant_id`, `agent_key`, `case_key`, `scenario_name`, `input_prompt`, `expected_status`, `actual_status`, `passed`, `details_json`, `evaluated_by`, `created_at`
+
+### Upcoming Migrations (Planned Sprints 8+)
+*(Note: Broadcasts, Meta advertising, analytics rollups, and automation outbox follow in Sprints 8–10.)*
 
 ### V3 — Service Catalogue & Bookings (`catalogue`, `booking`)
 - `service_categories`: `id`, `tenant_id`, `name`, `sort_order`, `is_active`
