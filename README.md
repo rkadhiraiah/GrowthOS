@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 11 Complete & Locally Verified on `feature/sprint-11-production-readiness` (**64/64** backend incl. PG 17 Testcontainers `V1`–`V9` & `SEC-S11-08` fix, **18/18** frontend Vitest, **9/9** Playwright Chromium E2E, 20-user load benchmark all `0%` errors, verified backup/restore drill, live Nginx header-overwrite verified, OpenAPI 0 errors, dev + staging Compose valid) — Security, Performance & Production Readiness (`NFR-010`).
-> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md), [production-readiness.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/production-readiness.md), and [performance-baseline.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/development/performance-baseline.md).
+> **Current Stage:** Sprint 12 Technical RC Ready (`v1.0.0-rc.1`) on `feature/sprint-12-pilot-launch` · **External Customer Pilot Pending (`0/5` businesses)** (**64/64** backend, **18/18** frontend Vitest, **10/10** Playwright Chromium E2E incl. full ad→WhatsApp→booking→dashboard journey, 3-container staging Compose **`394.95 MiB` total RAM**, DR drill verified, `SEC-S11-08` closed, OpenAPI 0 errors).
+> See [pilot-plan.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/pilot-plan.md), [go-no-go-decision.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/go-no-go-decision.md), and [pilot-deployment.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/pilot-deployment.md).
 
 ---
 
