@@ -103,6 +103,8 @@ public class SecurityConfig {
                         .contentTypeOptions(Customizer.withDefaults())
                         .frameOptions(fo -> fo.deny())
                         .referrerPolicy(rp -> rp.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"))
+                        .permissionsPolicyHeader(pp -> pp.policy("geolocation=(), microphone=(), camera=()"))
                 )
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())

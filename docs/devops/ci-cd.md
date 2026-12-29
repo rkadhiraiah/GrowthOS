@@ -35,3 +35,10 @@ PLAN -> REQUIREMENTS -> DESIGN -> DEVELOP -> CODE REVIEW
 - Secret-free repository: CI injects credentials via protected runner secrets / Vault / KMS.
 - Environment-specific config exclusively via env vars / Spring profiles (`local`, `test`, `staging`, `prod`).
 - Never skip Flyway validation; migrations must be backward-compatible across rolling deploys (expand -> migrate -> contract).
+
+## 4. Implemented GitHub Actions Workflow (`.github/workflows/ci.yml`)
+- Triggers on `main`, `feature/**`, and pull requests targeting `main` with **job-level least-privilege `permissions`**.
+- **Backend job:** `mvn -B clean package` (compiles `--release 21`, runs unit, Spring Modulith, and PG 17 Testcontainers suites) and uploads the repackaged JAR artifact.
+- **Frontend job:** `npm ci`, `npm audit --audit-level=high || true` (advisory until triage gate enabled), `typecheck`, Vitest, `vite build`, and uploads `apps/web/dist`.
+- **Infra & contract validation:** Redocly OpenAPI lint (`docs/architecture/openapi.yaml`) and `docker compose config --quiet` for both `docker-compose.yml` and `docker-compose.staging.yml`.
+- **Secret scanning:** Gitleaks check (note: remote Actions execution pending push authorization).

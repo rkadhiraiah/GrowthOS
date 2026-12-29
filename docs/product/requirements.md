@@ -46,7 +46,7 @@
 | `NFR-007` | **Core business functions must work without AI.** | `P0` | Auth, CRM, inbox, catalogue, deterministic WhatsApp booking, consent enforcement, and analytics require zero LLM availability. | Disable `ai.enabled=false` / stop LLM -> full booking E2E passes. |
 | `NFR-008` | **All significant business and agent actions must be auditable.** | `P0` | Append-only `audit_logs` and `agent_tool_calls` capture actor, tenant, action, resource, masked metadata, policy decision, timestamp. | Role change, booking cancel, approval decision, and denied AI call each produce immutable audit rows. |
 | `NFR-009` | **Local development must work with mock external integrations.** | `P0` | `@Profile({"local", "test"})` binds `MockWhatsAppAdapter`, `MockMetaAdsAdapter`, `MockSocialAdapter`, `MockModelProvider`. | Full build, test suite, and local E2E demo run offline with zero API keys or spend. |
-| `NFR-010` | **CI/CD must validate security, tests, and builds.** | `P0` | CI gates secret scan, lint/type-check, unit + Modulith tests, integration/isolation tests, dependency/container scan, and build. | Intentional failing test or hardcoded secret fails pipeline before merge/build. |
+| `NFR-010` | **CI/CD must validate security, tests, and builds.** | `P0` | CI gates secret scan, lint/type-check, unit + Modulith tests, integration/isolation tests, dependency/container scan, and build. *(Sprint 11 implemented least-privilege CI, `npm ci`, advisory `npm audit`, staging Compose check, artifact uploads, rate limiting, security headers, JSON logs; remote Actions run pending push authorization.)* | Intentional failing test or hardcoded secret fails pipeline before merge/build. |
 
 ---
 

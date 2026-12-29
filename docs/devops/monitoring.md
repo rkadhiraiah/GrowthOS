@@ -41,6 +41,9 @@ docker compose -f infrastructure/docker/docker-compose.yml --profile observabili
 - **Never** attach unbounded `tenant_id`, `customer_id`, or phone numbers as Prometheus labels; keep per-tenant breakdowns inside SQL audit/usage tables.
 
 ## 4. Structured Log Hygiene (`NFR-008`)
-- JSON format with `timestamp`, `level`, `correlation_id`, `tenant_id`, `module`, `event`, `message`.
+- Under `prod` and `staging` profiles (`services/backend/src/main/resources/logback-spring.xml`), logs emit single-line JSON with `timestamp`, `level`, `service`, `correlationId`, `logger`, and `message`.
+- Dev/test profiles keep human-readable text output with `%X{correlationId:-none}`.
 - **Never** log phone numbers, message bodies, emails, JWT tokens, Meta secrets, or raw customer PII.
+- `/actuator/health/liveness` and `/actuator/health/readiness` are public with `show-details: never`; `/actuator/metrics/**` requires authentication (`SecurityConfig`).
 - Docker logs capped at `10m × 3 files` per container.
+- Sprint 11 measured footprint: PG 17 `62.61 MiB / 512 MiB` (12.23%), backend JVM OS working set `432.07 MiB` (`-Xmx512m`). See [performance-baseline.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/development/performance-baseline.md).
