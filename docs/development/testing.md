@@ -103,3 +103,11 @@ Never fabricate test execution results or mark an external integration tested wh
 - **Backup & Restore Drill (Verified):** `backup-db.ps1` (`233,195 bytes`, SHA-256 verified) + `restore-verify.ps1` (`flyway_applied=9`, `tenants=1`, `elapsed_ms=6730`). Caught & fixed Docker `initdb` restart race + missing exit-code checks in `restore-verify.ps1` / `backup-db.ps1`.
 - **Contracts, Compose & Nginx:** OpenAPI lint **0 errors** (290 warnings); both `docker-compose.yml` and `docker-compose.staging.yml` valid (`BACKEND_PORTS=0`, `PG_PORTS=0`); `nginx -t` `exit 0`; live `nginx:1.27-alpine` proxy test confirmed forged `X-Forwarded-For`, `X-Real-IP`, and `Forwarded` headers are overwritten/stripped.
 - **Not yet run:** Remote GitHub Actions CI & remote Gitleaks (pending push authorization).
+
+## Sprint 12 Pilot Readiness Verification (`v1.0.0-rc.1`)
+
+- **Backend:** **64/64 passed** (`0` failures, `0` errors, `0` skipped) in uninterrupted `mvn -B clean package`.
+- **Frontend:** `typecheck` 0 errors, Vitest **18/18 passed (8/8 files)**, `vite build` clean.
+- **3-Container Staging Pilot Stack (`docker-compose.staging.yml` + `growthos-backend:1.0.0-rc.1`):** All 3 containers healthy (**`394.95 MiB` total RAM**: backend `325.2 MiB`, PG 17 `55.59 MiB`, Nginx `14.16 MiB`), 0 published backend/PG ports, SPA `200`, health `200` w/ CSP & correlation ID, CSRF `200`, JSON logs verified, DR drill `233,094 bytes` (`flyway_applied=9`, `elapsed_ms=8447`).
+- **OpenAPI & Compose:** Redocly **0 errors** (290 warnings); dev & staging Compose **`exit 0`**.
+- **Playwright Chromium E2E:** **10/10 passed (`57.9s`)** against isolated PG 17 incl. `tests/e2e/specs/sprint12-pilot-journey.spec.ts` (full ad → WhatsApp → CRM lead → CTWA attribution → booking → confirmation → unified dashboard → CSV export → logout `401`).
