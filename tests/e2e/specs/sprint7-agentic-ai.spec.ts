@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeTestUser } from '../helpers/test-data';
+import { businessDatePlusDays, makeTestUser } from '../helpers/test-data';
 import { apiFetch, registerAndOnboard } from '../helpers/api-client';
 
 test('Sprint 7: AI agent registry, Booking Agent flow, approval gate, replay block, prompt injection refusal, and 8-case evaluation suite', async ({ page }) => {
@@ -30,8 +30,13 @@ test('Sprint 7: AI agent registry, Booking Agent flow, approval gate, replay blo
   });
   const resourceId = (resCreate.json as { id: string }).id;
 
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const isoDow = tomorrow.getUTCDay() === 0 ? 7 : tomorrow.getUTCDay();
+  // Derive target day-of-week in the business timezone (Asia/Kolkata) to match AgentOrchestrator
+  const { dateStr: tomorrowDate, isoDow } = businessDatePlusDays('Asia/Kolkata', 1);
+  // Regression check: fixed midnight-IST instant (2026-12-29T18:40:00Z = 2026-12-30T00:10+05:30)
+  const istBoundary = businessDatePlusDays('Asia/Kolkata', 1, new Date('2026-12-29T18:40:00Z'));
+  expect(istBoundary.dateStr).toBe('2026-12-31');
+  expect(istBoundary.isoDow).toBe(4);
+  expect(tomorrowDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await apiFetch(page, `/tenants/${tenantId}/branches/${branchId}/hours`, {
     method: 'PUT',
     body: [{ dayOfWeek: isoDow, openTime: '09:00:00', closeTime: '21:00:00', closed: false }],

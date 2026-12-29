@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeTestUser, uniqueId } from '../helpers/test-data';
+import { businessDatePlusDays, makeTestUser, uniqueId } from '../helpers/test-data';
 import { apiFetch, registerAndOnboard } from '../helpers/api-client';
 
 test('Sprint 6: service catalogue, hours, resource availability, slot selection, booking, confirm, reschedule, cancel, and summary', async ({ page }) => {
@@ -17,10 +17,7 @@ test('Sprint 6: service catalogue, hours, resource availability, slot selection,
   });
 
   // Compute tomorrow's date and dayOfWeek (1=Mon..7=Sun) in Asia/Kolkata
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const dateStr = tomorrow.toISOString().slice(0, 10);
-  const jsDay = tomorrow.getUTCDay();
-  const isoDow = jsDay === 0 ? 7 : jsDay;
+  const { dateStr, isoDow } = businessDatePlusDays('Asia/Kolkata', 1);
 
   // 1. Service Catalogue: create category + service
   await page.getByRole('button', { name: /Services & Bookings/i }).click();

@@ -171,3 +171,18 @@ All 10 tables use UUID primary keys, composite `(tenant_id, id)` foreign keys, a
 - `workflow_definitions`: Tenant-scoped deterministic workflows with strict trigger & action allowlists.
 - `workflow_executions`: Execution audit rows (`RUNNING`, `SUCCEEDED`, `AWAITING_APPROVAL`, `FAILED`, `SKIPPED`).
 - `workflow_steps`: Per-step deterministic execution log (`CREATE_TASK`, `RECORD_ACTIVITY`, `PREPARE_MESSAGE`, `REQUEST_APPROVAL`, `SCHEDULE_NOTIFICATION`).
+
+## Sprint 9 Tables (`V8__sprint9_meta_ads_attribution.sql`)
+
+All tables use UUID primary keys, composite `(tenant_id, id)` foreign keys, and strict PostgreSQL `CHECK` constraints:
+
+- `ad_connections`: Tenant-scoped Meta Ads connections (`MOCK_META_ADS` / `META_CLOUD_ADS`), AES-256-GCM encrypted credentials.
+- `ad_accounts`: Synced ad accounts with currency, timezone, and `daily_spend_cap_minor`.
+- `ad_campaigns`: Draft/approval/active/paused lifecycle, budget, audience/placements JSONB, creative metadata, `approval_snapshot_sha256`.
+- `ad_sets`, `ad_creatives`: Ad-set audience/budget/schedule and creative metadata.
+- `ad_insights`: Timestamped daily performance snapshots (`PROVIDER_REPORTED` vs `SIMULATED_MOCK`).
+- `ad_approvals`: Immutable SHA-256 approval records binding account, objective, budget, audience, placements, creative, and schedule.
+- `ad_sync_jobs`: Idempotent synchronization execution records.
+- `lead_attributions`: Deterministic lead-to-campaign links (`CONFIRMED` vs `ESTIMATED`, unique per `(tenant_id, lead_id)`).
+- `conversion_events`: Idempotent booking and revenue conversion events (`LEAD_CAPTURED`, `BOOKING_CREATED`, `BOOKING_CONFIRMED`, `BOOKING_COMPLETED`, `BOOKING_CANCELLED`).
+- `social_post_drafts`: Organic Instagram/Facebook post drafts kept strictly separate from paid advertising spend.

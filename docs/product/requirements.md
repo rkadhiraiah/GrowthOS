@@ -23,8 +23,8 @@
 | `GOS-011` | AI-assisted booking | MVP (Implemented S7) | `P1` | `AI-003`, `AI-006`, `AI-007` |
 | `GOS-012` | Human approval system | MVP (Implemented S7) | `P0` | `AI-004`, `AI-005` |
 | `GOS-013` | Consent-based bulk messaging | Phase 2 (Implemented S8) | `P2` | `FR-008`, `FR-012`, `FR-014` |
-| `GOS-014` | Facebook/Instagram advertising | Phase 2 | `P2` | `FR-008`, `RPT-002` |
-| `GOS-015` | Social media publishing | Phase 2 | `P2` | `FR-013` |
+| `GOS-014` | Facebook/Instagram advertising | Phase 2 (Implemented S9) | `P2` | `FR-008`, `RPT-002` |
+| `GOS-015` | Social media publishing | Phase 2 (Foundation S9) | `P2` | `FR-013` |
 | `GOS-016` | Advanced marketing analytics | Phase 2 | `P2` | `RPT-001`, `RPT-002`, `RPT-003` |
 | `GOS-017` | Customizable dashboard | Phase 2 | `P2` | `FR-010`, `UX-002`, `UX-003` |
 | `GOS-018` | Multi-agent orchestration | Phase 2 | `P2` | `AI-003` (L3/L4) |
