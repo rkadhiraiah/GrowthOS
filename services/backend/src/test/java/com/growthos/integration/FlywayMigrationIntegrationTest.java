@@ -42,12 +42,12 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void appliesV1ToV6MigrationsAndCreatesExpectedTablesAndConstraints() {
+    void appliesV1ToV7MigrationsAndCreatesExpectedTablesAndConstraints() {
         Integer appliedCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6') AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7') AND success = TRUE",
                 Integer.class
         );
-        assertThat(appliedCount).isEqualTo(6);
+        assertThat(appliedCount).isEqualTo(7);
 
         List<String> tables = jdbcTemplate.queryForList(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
@@ -62,7 +62,10 @@ class FlywayMigrationIntegrationTest {
                 "staff_resources", "resource_services", "resource_availability", "resource_time_off",
                 "bookings", "booking_status_history", "booking_reschedule_history",
                 "agent_definitions", "agent_executions", "agent_tool_calls", "agent_approvals",
-                "agent_memory", "agent_usage", "agent_evaluations"
+                "agent_memory", "agent_usage", "agent_evaluations",
+                "audience_segments", "broadcast_campaigns", "broadcast_recipients", "broadcast_approvals",
+                "dispatch_jobs", "dispatch_attempts", "dead_letter_jobs",
+                "workflow_definitions", "workflow_executions", "workflow_steps"
         );
 
         Integer v3v4v5Constraints = jdbcTemplate.queryForObject(

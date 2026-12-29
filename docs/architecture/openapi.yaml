@@ -1037,6 +1037,278 @@ paths:
       responses:
         "200": { description: Evaluation history }
 
+  /tenants/{tenantId}/broadcast-runtime:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: Return liveSendingEnabled flag (false by default)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Runtime mode }
+
+  /tenants/{tenantId}/segments:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List saved audience segments
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Audience segments }
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Create saved audience segment (validated allowlist filters only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Segment created }
+
+  /tenants/{tenantId}/segments/{segmentId}/preview:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Preview eligible consented recipients and cost estimate
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: segmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Eligibility preview }
+
+  /tenants/{tenantId}/broadcasts:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List broadcast campaigns
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Broadcast campaigns }
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Create broadcast campaign draft (approved template required)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Campaign draft created }
+
+  /tenants/{tenantId}/broadcasts/{id}:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: Get broadcast campaign details
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Broadcast campaign }
+    patch:
+      tags: [Broadcasts & Automation]
+      summary: Update campaign draft (invalidates prior approvals)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign updated }
+
+  /tenants/{tenantId}/broadcasts/{id}/preview:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Preview eligible recipients and estimated cost for campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign preview }
+
+  /tenants/{tenantId}/broadcasts/{id}/submit:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Submit campaign for manager approval with immutable SHA-256 snapshot
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Approval requested }
+
+  /tenants/{tenantId}/broadcasts/{id}/approve:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Approve or reject broadcast snapshot (manager only, replay blocked)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Approval decision saved }
+
+  /tenants/{tenantId}/broadcasts/{id}/schedule:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Schedule approved campaign and enqueue durable PostgreSQL dispatch jobs
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign scheduled }
+
+  /tenants/{tenantId}/broadcasts/{id}/dispatch-now:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Run one concurrent-safe dispatch batch (FOR UPDATE SKIP LOCKED)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dispatch batch summary }
+
+  /tenants/{tenantId}/broadcasts/{id}/reconcile:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Reconcile delivery receipts for dispatched recipients
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Reconciliation result }
+
+  /tenants/{tenantId}/broadcasts/{id}/pause:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Pause scheduled or running campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign paused }
+
+  /tenants/{tenantId}/broadcasts/{id}/resume:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Resume paused campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign resumed }
+
+  /tenants/{tenantId}/broadcasts/{id}/cancel:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Cancel campaign and pending dispatch jobs
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign cancelled }
+
+  /tenants/{tenantId}/broadcasts/{id}/recipients:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List recipient snapshots and delivery outcomes
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Recipient rows }
+
+  /tenants/{tenantId}/broadcasts/{id}/approvals:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List approvals for a broadcast campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign approvals }
+
+  /tenants/{tenantId}/broadcast-approvals:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List tenant-wide broadcast approvals
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Tenant broadcast approvals }
+
+  /tenants/{tenantId}/broadcasts/{id}/analytics:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: Fetch real database delivery and cost analytics for a campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign analytics }
+
+  /tenants/{tenantId}/dead-letters:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List dead-lettered broadcast dispatch jobs
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dead-letter jobs }
+
+  /tenants/{tenantId}/dead-letters/{id}/resolve:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Resolve a dead-letter dispatch job (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dead-letter resolved }
+
+  /tenants/{tenantId}/workflows:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List deterministic workflow definitions
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Workflow definitions }
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Create deterministic workflow definition (strict allowlists)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Workflow created }
+
+  /tenants/{tenantId}/workflows/{workflowId}/toggle:
+    patch:
+      tags: [Broadcasts & Automation]
+      summary: Enable or disable a workflow definition
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: workflowId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Workflow updated }
+
+  /tenants/{tenantId}/workflows/{workflowId}/trigger:
+    post:
+      tags: [Broadcasts & Automation]
+      summary: Trigger a workflow manually for verification
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: workflowId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Workflow execution }
+
+  /tenants/{tenantId}/workflow-executions:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List workflow execution history
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Workflow executions }
+
+  /tenants/{tenantId}/workflow-executions/{executionId}/steps:
+    get:
+      tags: [Broadcasts & Automation]
+      summary: List deterministic steps for a workflow execution
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: executionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Workflow steps }
+
   /dev/mock-whatsapp/inbound:
     post:
       tags: [Dev Simulator]

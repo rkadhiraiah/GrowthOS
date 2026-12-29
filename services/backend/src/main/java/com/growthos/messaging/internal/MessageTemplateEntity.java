@@ -73,6 +73,7 @@ class MessageTemplateEntity {
     }
 
     UUID getId() { return id; }
+    UUID getTenantId() { return tenantId; }
     UUID getChannelConnectionId() { return channelConnectionId; }
     String getTemplateName() { return templateName; }
     String getLanguage() { return language; }
