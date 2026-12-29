@@ -79,3 +79,10 @@ Never fabricate test execution results or mark an external integration tested wh
 - **Backend PostgreSQL 17 Testcontainers:** `FlywayMigrationIntegrationTest` (asserts `V1`–`V7` and all 10 Sprint 8 tables) and `Sprint8BroadcastsAutomationIntegrationTest` (segment filter allowlist, preview exclusions, unapproved template block, spending cap, RBAC `403`, approval invalidation on edit, replay block, consent withdrawn after approval & before dispatch, 2-thread concurrent `FOR UPDATE SKIP LOCKED` dispatch, live `META_CLOUD` hard-block to dead-letter, workflow allowlist & post-commit `CONSENT_WITHDRAWN` execution, cross-tenant `403`, draft-only `BroadcastAgentPort`).
 - **Frontend Vitest:** `BroadcastsViews.test.tsx` (live-disabled banner, pending approval badge, tab switching).
 - **Playwright Chromium E2E:** `tests/e2e/specs/sprint8-broadcasts-automation.spec.ts` (end-to-end customer, mock WA channel/template/consent, segment, broadcast lifecycle, deterministic workflow test run).
+
+## Sprint 9 Test Coverage
+
+- **Backend Unit & Architecture:** `ModularityTests` (verifies `ads` Spring Modulith boundaries), `MockMetaAdsAdapterTest`, `AdAnalyticsServiceTest` (CTR/CPC/ROAS & zero-division safety), `BusinessTimezoneDateBoundaryTest` (fixed-clock midnight-IST vs UTC regression test).
+- **Backend PostgreSQL 17 Testcontainers:** `FlywayMigrationIntegrationTest` (`V1`–`V8` + 11 Sprint 9 tables) and `Sprint9MetaAdsAttributionIntegrationTest` (connection masking, idempotent sync, spend cap, approval invalidation & replay block, `ctwaClid` confirmed attribution, booking-to-revenue conversion chain, organic booking isolation, cross-tenant `403`, `AdsAgentPort` draft-only, organic social post draft). **52/52 passed in one uninterrupted `mvn clean package` run.**
+- **Frontend Vitest:** `AdsViews.test.tsx` (live-spend-disabled banner & tab switching). **17/17 passed (7/7 files).**
+- **Playwright Chromium E2E:** `tests/e2e/specs/sprint9-meta-ads.spec.ts` plus timezone-safe `businessDatePlusDays('Asia/Kolkata', 1)` fixtures in `sprint6-booking.spec.ts` and `sprint7-agentic-ai.spec.ts`. **8/8 passed together (`31.4s`) against isolated PG 17.**

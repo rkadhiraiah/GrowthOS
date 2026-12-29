@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   MessageSquare,
   Moon,
@@ -41,8 +42,9 @@ import MessagingView from './features/messaging/MessagingView';
 import BookingView from './features/booking/BookingView';
 import AgentsView from './features/agent/AgentsView';
 import BroadcastsView from './features/broadcast/BroadcastsView';
+import AdsView from './features/ads/AdsView';
 
-type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'agents' | 'broadcasts' | 'workspace';
+type ActiveTab = 'crm-dashboard' | 'customers' | 'leads' | 'conversations' | 'bookings' | 'agents' | 'broadcasts' | 'ads' | 'workspace';
 
 const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'crm-dashboard', label: 'CRM Dashboard', icon: BarChart3 },
@@ -51,6 +53,7 @@ const ACTIVE_NAV: { id: ActiveTab; label: string; icon: typeof Users }[] = [
   { id: 'conversations', label: 'Conversations', icon: MessageSquare },
   { id: 'bookings', label: 'Services & Bookings', icon: CalendarDays },
   { id: 'broadcasts', label: 'Broadcasts & Automation', icon: Send },
+  { id: 'ads', label: 'Meta Ads & Attribution', icon: Megaphone },
   { id: 'agents', label: 'AI Agents & Approvals', icon: Bot },
   { id: 'workspace', label: 'Workspace & Team', icon: LayoutDashboard },
 ];
@@ -119,7 +122,9 @@ export default function App() {
       'bk-branch-hours', 'bk-list', 'bk-slots', 'bk-resched-slots', 'bk-history', 'bk-reschedules',
       'ai-usage', 'ai-executions', 'ai-tool-calls', 'ai-approvals', 'ai-agents', 'ai-tools', 'ai-evals',
       'bc-runtime', 'bc-segments', 'bc-campaigns', 'bc-approvals', 'bc-analytics', 'bc-recipients', 'bc-dead-letters',
-      'wf-defs', 'wf-execs']
+      'wf-defs', 'wf-execs',
+      'ads-runtime', 'ads-connections', 'ads-accounts', 'ads-sync-jobs', 'ads-campaigns',
+      'ads-approvals', 'ads-analytics', 'ads-attributions', 'ads-conversions', 'social-posts']
       .forEach((key) => queryClient.removeQueries({ queryKey: [key] }));
   }
 
@@ -228,7 +233,7 @@ export default function App() {
                 GrowthOS Workspace
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 8 · Broadcasts & Workflow Automation'}
+                {user ? `Signed in as ${user.fullName} (${user.email})` : 'Sprint 9 · Meta Ads & Attribution'}
               </p>
             </div>
           </div>
@@ -301,6 +306,8 @@ export default function App() {
               <BookingView tenant={activeTenant} />
             ) : activeTab === 'broadcasts' ? (
               <BroadcastsView tenant={activeTenant} />
+            ) : activeTab === 'ads' ? (
+              <AdsView tenant={activeTenant} />
             ) : activeTab === 'agents' ? (
               <AgentsView tenant={activeTenant} />
             ) : (

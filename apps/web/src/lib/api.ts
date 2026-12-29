@@ -1544,3 +1544,306 @@ export const listWorkflowExecutions = (tenantId: string) =>
 
 export const listWorkflowSteps = (tenantId: string, executionId: string) =>
   request<WorkflowStep[]>(`/tenants/${tenantId}/workflow-executions/${executionId}/steps`);
+
+// === Sprint 9: Meta Advertising Integration, Attribution & Organic Social Foundation ===
+
+export type AdCampaignStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'PAUSED'
+  | 'ACTIVE'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export interface AdsRuntimeInfo {
+  liveSpendingEnabled: boolean;
+  mode: string;
+}
+
+export interface AdConnection {
+  id: string;
+  connectionKey: string;
+  provider: string;
+  displayName: string;
+  businessId: string | null;
+  apiVersion: string;
+  hasAccessToken: boolean;
+  hasAppSecret: boolean;
+  mockMode: boolean;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdAccount {
+  id: string;
+  connectionId: string;
+  providerAccountId: string;
+  accountName: string;
+  currency: string;
+  timezone: string;
+  status: string;
+  dailySpendCapMinor: number;
+  lastSyncedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdCampaign {
+  id: string;
+  adAccountId: string;
+  providerCampaignId: string | null;
+  name: string;
+  objective: string;
+  status: AdCampaignStatus;
+  budgetType: string;
+  budgetMinor: number;
+  currency: string;
+  audienceJson: Record<string, unknown>;
+  placementsJson: string[];
+  creativeHeadline: string | null;
+  creativeBody: string | null;
+  creativeCta: string | null;
+  destinationUrl: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  approvalSnapshotSha256: string | null;
+  approvedAt: string | null;
+  activatedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdApproval {
+  id: string;
+  campaignId: string;
+  actionType: string;
+  snapshotJson: Record<string, unknown>;
+  snapshotSha256: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'INVALIDATED' | 'EXPIRED';
+  requestedBy: string;
+  decidedBy: string | null;
+  decisionNote: string | null;
+  expiresAt: string;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdSyncJob {
+  id: string;
+  connectionId: string;
+  idempotencyKey: string;
+  status: string;
+  accountsSynced: number;
+  campaignsSynced: number;
+  insightsSynced: number;
+  errorMessage: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface LeadAttribution {
+  id: string;
+  leadId: string;
+  customerId: string;
+  campaignId: string;
+  campaignName: string;
+  providerAdId: string | null;
+  leadFormId: string | null;
+  referralSource: string;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  ctwaClid: string | null;
+  attributionConfidence: 'CONFIRMED' | 'ESTIMATED';
+  attributedAt: string;
+}
+
+export interface ConversionEvent {
+  id: string;
+  campaignId: string;
+  leadAttributionId: string | null;
+  customerId: string;
+  bookingId: string | null;
+  eventType: string;
+  confirmationStatus: 'CONFIRMED' | 'ESTIMATED';
+  revenueMinor: number;
+  currency: string;
+  occurredAt: string;
+}
+
+export interface CurrencyAnalyticsRow {
+  currency: string;
+  impressions: number;
+  clicks: number;
+  spendMinor: number;
+  ctrPercent: number | null;
+  cpcMinor: number | null;
+  attributedLeads: number;
+  confirmedLeads: number;
+  estimatedLeads: number;
+  costPerLeadMinor: number | null;
+  attributedBookings: number;
+  costPerBookingMinor: number | null;
+  confirmedRevenueMinor: number;
+  estimatedRevenueMinor: number;
+  roas: number | null;
+  metricBasis: string;
+}
+
+export interface CampaignAnalyticsRow {
+  campaignId: string;
+  campaignName: string;
+  status: AdCampaignStatus;
+  currency: string;
+  sourceKind: string;
+  impressions: number;
+  clicks: number;
+  spendMinor: number;
+  ctrPercent: number | null;
+  cpcMinor: number | null;
+  attributedLeads: number;
+  costPerLeadMinor: number | null;
+  attributedBookings: number;
+  costPerBookingMinor: number | null;
+  confirmedRevenueMinor: number;
+  estimatedRevenueMinor: number;
+  roas: number | null;
+}
+
+export interface AdsAnalyticsResponse {
+  liveSpendingEnabled: boolean;
+  mode: string;
+  totalsByCurrency: CurrencyAnalyticsRow[];
+  campaigns: CampaignAnalyticsRow[];
+}
+
+export interface SocialPostDraft {
+  id: string;
+  platform: 'INSTAGRAM' | 'FACEBOOK';
+  caption: string;
+  mediaUrl: string | null;
+  status: string;
+  scheduledAt: string | null;
+  createdAt: string;
+}
+
+export const fetchAdsRuntime = (tenantId: string) =>
+  request<AdsRuntimeInfo>(`/tenants/${tenantId}/ads/runtime`);
+
+export const listAdConnections = (tenantId: string) =>
+  request<AdConnection[]>(`/tenants/${tenantId}/ads/connections`);
+
+export const createAdConnection = (
+  tenantId: string,
+  payload: {
+    connectionKey: string;
+    provider: string;
+    displayName: string;
+    businessId?: string;
+    apiVersion?: string;
+    accessToken?: string;
+    appSecret?: string;
+  },
+) =>
+  request<AdConnection>(`/tenants/${tenantId}/ads/connections`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listAdAccounts = (tenantId: string) =>
+  request<AdAccount[]>(`/tenants/${tenantId}/ads/accounts`);
+
+export const syncAdConnection = (tenantId: string, connectionId: string, idempotencyKey?: string) =>
+  request<AdSyncJob>(`/tenants/${tenantId}/ads/sync`, {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    body: JSON.stringify({ connectionId }),
+  });
+
+export const listAdSyncJobs = (tenantId: string) =>
+  request<AdSyncJob[]>(`/tenants/${tenantId}/ads/sync-jobs`);
+
+export const listAdCampaigns = (tenantId: string) =>
+  request<AdCampaign[]>(`/tenants/${tenantId}/ads/campaigns`);
+
+export const createAdCampaign = (
+  tenantId: string,
+  payload: {
+    adAccountId: string;
+    name: string;
+    objective: string;
+    budgetType?: string;
+    budgetMinor: number;
+    currency?: string;
+    creativeHeadline?: string;
+    creativeBody?: string;
+  },
+) =>
+  request<AdCampaign>(`/tenants/${tenantId}/ads/campaigns`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const submitAdCampaign = (tenantId: string, campaignId: string) =>
+  request<AdApproval>(`/tenants/${tenantId}/ads/campaigns/${campaignId}/submit`, {
+    method: 'POST',
+    body: JSON.stringify({ actionType: 'ACTIVATE_CAMPAIGN' }),
+  });
+
+export const decideAdApproval = (
+  tenantId: string,
+  campaignId: string,
+  payload: { approvalId: string; approve: boolean; note?: string },
+) =>
+  request<AdApproval>(`/tenants/${tenantId}/ads/campaigns/${campaignId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listAdApprovals = (tenantId: string) =>
+  request<AdApproval[]>(`/tenants/${tenantId}/ads/approvals`);
+
+export const activateAdCampaign = (tenantId: string, campaignId: string) =>
+  request<AdCampaign>(`/tenants/${tenantId}/ads/campaigns/${campaignId}/activate`, { method: 'POST' });
+
+export const pauseAdCampaign = (tenantId: string, campaignId: string) =>
+  request<AdCampaign>(`/tenants/${tenantId}/ads/campaigns/${campaignId}/pause`, { method: 'POST' });
+
+export const fetchAdsAnalytics = (tenantId: string) =>
+  request<AdsAnalyticsResponse>(`/tenants/${tenantId}/ads/analytics`);
+
+export const attributeLeadToCampaign = (
+  tenantId: string,
+  payload: {
+    campaignId: string;
+    leadId: string;
+    customerId: string;
+    providerAdId?: string;
+    referralSource?: string;
+    ctwaClid?: string;
+    utmSource?: string;
+  },
+) =>
+  request<LeadAttribution>(`/tenants/${tenantId}/ads/attribution`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listLeadAttributions = (tenantId: string) =>
+  request<LeadAttribution[]>(`/tenants/${tenantId}/ads/attribution`);
+
+export const listConversionEvents = (tenantId: string) =>
+  request<ConversionEvent[]>(`/tenants/${tenantId}/ads/conversions`);
+
+export const listSocialPosts = (tenantId: string) =>
+  request<SocialPostDraft[]>(`/tenants/${tenantId}/social/posts`);
+
+export const createSocialPostDraft = (
+  tenantId: string,
+  payload: { platform: 'INSTAGRAM' | 'FACEBOOK'; caption: string; mediaUrl?: string },
+) =>
+  request<SocialPostDraft>(`/tenants/${tenantId}/social/posts`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });

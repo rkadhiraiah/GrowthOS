@@ -1309,6 +1309,201 @@ paths:
       responses:
         "200": { description: Workflow steps }
 
+  /tenants/{tenantId}/ads/runtime:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: Return liveSpendingEnabled flag (false by default)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ads runtime mode }
+
+  /tenants/{tenantId}/ads/connections:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List connected Meta advertising accounts (credentials masked)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ad connections }
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Connect a MOCK_META_ADS or META_CLOUD_ADS account (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Connection created }
+
+  /tenants/{tenantId}/ads/accounts:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List synced advertising accounts
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ad accounts }
+
+  /tenants/{tenantId}/ads/sync:
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Idempotently synchronize accounts, campaigns, and insights
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Sync job result }
+
+  /tenants/{tenantId}/ads/sync-jobs:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List advertising synchronization jobs
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Sync jobs }
+
+  /tenants/{tenantId}/ads/campaigns:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List advertising campaigns
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ad campaigns }
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Create advertising campaign draft
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Draft created }
+
+  /tenants/{tenantId}/ads/campaigns/{id}:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: Get advertising campaign detail
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ad campaign }
+    patch:
+      tags: [Meta Ads & Attribution]
+      summary: Update campaign draft (material edits invalidate approval)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign updated }
+
+  /tenants/{tenantId}/ads/campaigns/{id}/insights:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List daily performance insights for a campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Insights list }
+
+  /tenants/{tenantId}/ads/campaigns/{id}/submit:
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Submit campaign for approval with immutable SHA-256 snapshot
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Approval requested }
+
+  /tenants/{tenantId}/ads/campaigns/{id}/approve:
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Approve or reject campaign snapshot (manager only, replay blocked)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Approval decision saved }
+
+  /tenants/{tenantId}/ads/approvals:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List advertising approvals for tenant
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Approvals list }
+
+  /tenants/{tenantId}/ads/campaigns/{id}/activate:
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Activate approved campaign (blocked if unapproved or live disabled)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign activated }
+
+  /tenants/{tenantId}/ads/campaigns/{id}/pause:
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Pause active or approved campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Campaign paused }
+
+  /tenants/{tenantId}/ads/analytics:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: Fetch currency-separated advertising analytics and attribution ROAS
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ads analytics }
+
+  /tenants/{tenantId}/ads/attribution:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List deterministic lead-to-campaign attributions
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Lead attributions }
+    post:
+      tags: [Meta Ads & Attribution]
+      summary: Idempotently attribute a CRM lead to a campaign
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Lead attributed }
+
+  /tenants/{tenantId}/ads/conversions:
+    get:
+      tags: [Meta Ads & Attribution]
+      summary: List attributed booking and revenue conversion events
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Conversion events }
+
+  /tenants/{tenantId}/social/posts:
+    get:
+      tags: [Organic Social]
+      summary: List organic Instagram and Facebook post drafts
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Social post drafts }
+    post:
+      tags: [Organic Social]
+      summary: Create organic social post draft (separate from paid spend)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Social post draft created }
+
   /dev/mock-whatsapp/inbound:
     post:
       tags: [Dev Simulator]

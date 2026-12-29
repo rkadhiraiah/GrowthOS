@@ -21,3 +21,26 @@ export function makeTestUser(prefix = 'e2e') {
     phone: uniquePhone(),
   };
 }
+
+/**
+ * Computes YYYY-MM-DD and ISO day-of-week (1=Mon..7=Sun) in the business timezone
+ * so E2E fixtures never drift from server-side LocalDate.now(ZoneId.of(businessTz)).
+ */
+export function businessDatePlusDays(
+  timeZone = 'Asia/Kolkata',
+  daysToAdd = 1,
+  now: Date = new Date(),
+): { dateStr: string; isoDow: number } {
+  const todayStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  const [y, m, d] = todayStr.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1, d + daysToAdd));
+  const dateStr = target.toISOString().slice(0, 10);
+  const jsDay = target.getUTCDay();
+  const isoDow = jsDay === 0 ? 7 : jsDay;
+  return { dateStr, isoDow };
+}
