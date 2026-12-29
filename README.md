@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 9 Complete & Verified on `feature/sprint-9-meta-ads` (**52/52** backend incl. PG 17 Testcontainers `V1`–`V8`, **17/17** frontend Vitest, **8/8** Playwright Chromium E2E, OpenAPI 0 errors, Compose valid) — Meta Advertising Integration, Deterministic Attribution (`Ad Spend → Lead → Booking → Revenue`), Organic Social Foundation, Flyway `V8`. Live `META_CLOUD_ADS` spending disabled by default (`growthos.ads.live-enabled=false`).
-> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [meta-ads-engine.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/meta-ads-engine.md).
+> **Current Stage:** Sprint 10 Complete & Verified on `feature/sprint-10-analytics-dashboard` (**56/56** backend incl. PG 17 Testcontainers `V1`–`V9`, **18/18** frontend Vitest, **9/9** Playwright Chromium E2E, OpenAPI 0 errors, Compose valid) — Unified Cross-Module Analytics, Customizable Dashboards, 4 Predefined Templates, Role-Based Visibility, Formula-Safe CSV Exports, Flyway `V9`.
+> See [sprints.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/roadmap/sprints.md) and [unified-analytics.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/architecture/unified-analytics.md).
 
 ---
 

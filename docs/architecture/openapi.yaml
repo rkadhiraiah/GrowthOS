@@ -1504,6 +1504,180 @@ paths:
       responses:
         "201": { description: Social post draft created }
 
+  /tenants/{tenantId}/analytics/overview:
+    get:
+      tags: [Unified Analytics]
+      summary: Unified cross-module KPI overview scoped by date range and business timezone
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: fromDate, in: query, schema: { type: string, format: date } }
+        - { name: toDate, in: query, schema: { type: string, format: date } }
+        - { name: timezone, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Overview metrics }
+
+  /tenants/{tenantId}/analytics/crm:
+    get:
+      tags: [Unified Analytics]
+      summary: CRM and lead metrics for date range
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: CRM metrics }
+
+  /tenants/{tenantId}/analytics/messaging:
+    get:
+      tags: [Unified Analytics]
+      summary: WhatsApp messaging metrics for date range
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Messaging metrics }
+
+  /tenants/{tenantId}/analytics/bookings:
+    get:
+      tags: [Unified Analytics]
+      summary: Booking and revenue metrics for date range
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Booking metrics }
+
+  /tenants/{tenantId}/analytics/broadcasts:
+    get:
+      tags: [Unified Analytics]
+      summary: Broadcast campaign metrics for date range
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Broadcast metrics }
+
+  /tenants/{tenantId}/analytics/ads:
+    get:
+      tags: [Unified Analytics]
+      summary: Currency-separated Meta Ads and ROAS metrics
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Advertising metrics }
+
+  /tenants/{tenantId}/analytics/agents:
+    get:
+      tags: [Unified Analytics]
+      summary: AI agent execution and approval metrics
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Agent metrics }
+
+  /tenants/{tenantId}/dashboards/templates:
+    get:
+      tags: [Dashboards]
+      summary: List predefined dashboard templates
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Templates list }
+
+  /tenants/{tenantId}/dashboards/widgets/catalog:
+    get:
+      tags: [Dashboards]
+      summary: List approved widget types and metric keys
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Widget catalog }
+
+  /tenants/{tenantId}/dashboards:
+    get:
+      tags: [Dashboards]
+      summary: List visible dashboards for authenticated user
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dashboards list }
+    post:
+      tags: [Dashboards]
+      summary: Create dashboard (optionally from predefined template)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Dashboard created }
+
+  /tenants/{tenantId}/dashboards/{dashboardId}:
+    get:
+      tags: [Dashboards]
+      summary: Get dashboard with role-filtered widgets
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dashboardId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dashboard detail }
+    patch:
+      tags: [Dashboards]
+      summary: Update dashboard metadata with optimistic locking
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dashboardId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Dashboard updated }
+
+  /tenants/{tenantId}/dashboards/{dashboardId}/widgets:
+    post:
+      tags: [Dashboards]
+      summary: Add validated widget to dashboard
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dashboardId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Widget created }
+
+  /tenants/{tenantId}/dashboards/{dashboardId}/widgets/{widgetId}:
+    patch:
+      tags: [Dashboards]
+      summary: Update, reorder, resize, or toggle widget visibility
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dashboardId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: widgetId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Widget updated }
+    delete:
+      tags: [Dashboards]
+      summary: Delete widget from dashboard
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dashboardId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: widgetId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Widget deleted }
+
+  /tenants/{tenantId}/reports/exports:
+    get:
+      tags: [Reports]
+      summary: List CSV report exports (manager only)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Report exports list }
+    post:
+      tags: [Reports]
+      summary: Generate formula-safe CSV analytics report export (zero raw PII)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201": { description: Export generated }
+
+  /tenants/{tenantId}/reports/exports/{exportId}:
+    get:
+      tags: [Reports]
+      summary: Fetch CSV report export metadata and payload
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: exportId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Export detail }
+
   /dev/mock-whatsapp/inbound:
     post:
       tags: [Dev Simulator]

@@ -186,3 +186,14 @@ All tables use UUID primary keys, composite `(tenant_id, id)` foreign keys, and 
 - `lead_attributions`: Deterministic lead-to-campaign links (`CONFIRMED` vs `ESTIMATED`, unique per `(tenant_id, lead_id)`).
 - `conversion_events`: Idempotent booking and revenue conversion events (`LEAD_CAPTURED`, `BOOKING_CREATED`, `BOOKING_CONFIRMED`, `BOOKING_COMPLETED`, `BOOKING_CANCELLED`).
 - `social_post_drafts`: Organic Instagram/Facebook post drafts kept strictly separate from paid advertising spend.
+
+## Sprint 10 Tables (`V9__sprint10_analytics_dashboards.sql`)
+
+All tables use UUID primary keys, composite `(tenant_id, id)` foreign keys, JSONB configuration, and optimistic locking (`version`):
+
+- `dashboard_templates`: 4 predefined system templates (`SERVICE_BUSINESS`, `RETAIL_BUSINESS`, `MARKETING_AGENCY`, `EXECUTIVE_OVERVIEW`).
+- `dashboards`: Tenant-scoped saved dashboards with `visibility`, `allowed_roles_json`, partial unique default per owner, and `@Version`.
+- `dashboard_widgets`: Approved widget instances (`widget_type` CHECK, `col_span` 1–12, `row_span` 1–4, `position_order`, `visible`, `config_json`, `allowed_roles_json`).
+- `dashboard_preferences`: Per-user default dashboard, date range, and timezone override.
+- `analytics_snapshots`: Optional lightweight snapshot cache table.
+- `report_exports`: CSV export metadata, audit record, and formula-safe generated CSV payload (zero raw PII).

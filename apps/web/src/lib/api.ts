@@ -1847,3 +1847,203 @@ export const createSocialPostDraft = (
     method: 'POST',
     body: JSON.stringify(payload),
   });
+
+// === Sprint 10: Unified Analytics & Customizable Dashboards ===
+
+export interface AnalyticsPeriodMetadata {
+  tenantId: string;
+  fromDate: string;
+  toDate: string;
+  fromInstant: string;
+  toInstant: string;
+  businessTimezone: string;
+  computedAt: string;
+  dataSource: string;
+}
+
+export interface AnalyticsOverview {
+  metadata: AnalyticsPeriodMetadata;
+  crm: {
+    totalCustomers: number;
+    activeCustomers: number;
+    newCustomers: number;
+    totalLeads: number;
+    leadsByStatus: Record<string, number>;
+    wonLeads: number;
+    lostLeads: number;
+    leadConversionRatePercent: number | null;
+    openPipelineByCurrency: Record<string, number>;
+  };
+  messaging: {
+    totalConversations: number;
+    openConversations: number;
+    inboundMessages: number;
+    outboundMessages: number;
+    deliveredMessages: number;
+    failedMessages: number;
+    suppressedContacts: number;
+    estimatedCostMinorByCurrency: Record<string, number>;
+  };
+  bookings: {
+    totalBookings: number;
+    pendingBookings: number;
+    confirmedBookings: number;
+    completedBookings: number;
+    cancelledBookings: number;
+    noShowBookings: number;
+    bookingConversionRatePercent: number | null;
+    confirmedValueMinorByCurrency: Record<string, number>;
+  };
+  broadcasts: {
+    totalCampaigns: number;
+    scheduledCampaigns: number;
+    completedCampaigns: number;
+    eligibleRecipients: number;
+    sentMessages: number;
+    deliveredMessages: number;
+    failedMessages: number;
+    suppressedRecipients: number;
+    estimatedCostMinorByCurrency: Record<string, number>;
+  };
+  ads: {
+    byCurrency: {
+      currency: string;
+      impressions: number;
+      clicks: number;
+      spendMinor: number;
+      ctrPercent: number | null;
+      cpcMinor: number | null;
+      attributedLeads: number;
+      attributedBookings: number;
+      confirmedRevenueMinor: number;
+      estimatedRevenueMinor: number;
+      roas: number | null;
+    }[];
+  };
+  agents: {
+    totalExecutions: number;
+    successfulExecutions: number;
+    failedExecutions: number;
+    pendingApprovals: number;
+    approvedActions: number;
+    rejectedActions: number;
+    toolCalls: number;
+    totalTokens: number;
+    estimatedCostMicrosByCurrency: Record<string, number>;
+  };
+}
+
+export interface DashboardTemplate {
+  id: string;
+  templateKey: string;
+  name: string;
+  description: string;
+  businessType: string;
+  layoutJson: { widgetType: string; title: string; metricKey: string; colSpan: number; rowSpan: number }[];
+}
+
+export interface DashboardWidget {
+  id: string;
+  dashboardId: string;
+  widgetType: string;
+  title: string;
+  metricKey: string;
+  positionOrder: number;
+  colSpan: number;
+  rowSpan: number;
+  visible: boolean;
+  configJson: Record<string, unknown>;
+  allowedRolesJson: string[];
+}
+
+export interface DashboardRecord {
+  id: string;
+  ownerUserId: string;
+  templateKey: string | null;
+  name: string;
+  description: string | null;
+  visibility: string;
+  allowedRolesJson: string[];
+  isDefault: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  widgets: DashboardWidget[];
+}
+
+export interface ReportExportRecord {
+  id: string;
+  domain: string;
+  format: string;
+  periodFrom: string;
+  periodTo: string;
+  businessTimezone: string;
+  status: string;
+  rowCount: number;
+  contentCsv: string | null;
+  createdAt: string;
+}
+
+export const fetchAnalyticsOverview = (
+  tenantId: string,
+  params: { fromDate?: string; toDate?: string; timezone?: string } = {},
+) => request<AnalyticsOverview>(`/tenants/${tenantId}/analytics/overview${buildQuery(params)}`);
+
+export const listDashboardTemplates = (tenantId: string) =>
+  request<DashboardTemplate[]>(`/tenants/${tenantId}/dashboards/templates`);
+
+export const listDashboards = (tenantId: string) =>
+  request<DashboardRecord[]>(`/tenants/${tenantId}/dashboards`);
+
+export const createDashboard = (
+  tenantId: string,
+  payload: {
+    name: string;
+    description?: string;
+    templateKey?: string;
+    visibility?: string;
+    isDefault?: boolean;
+  },
+) =>
+  request<DashboardRecord>(`/tenants/${tenantId}/dashboards`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateDashboardWidget = (
+  tenantId: string,
+  dashboardId: string,
+  widgetId: string,
+  payload: { positionOrder?: number; colSpan?: number; rowSpan?: number; visible?: boolean; title?: string },
+) =>
+  request<DashboardWidget>(`/tenants/${tenantId}/dashboards/${dashboardId}/widgets/${widgetId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const createDashboardWidget = (
+  tenantId: string,
+  dashboardId: string,
+  payload: { widgetType: string; title: string; metricKey: string; colSpan?: number; rowSpan?: number },
+) =>
+  request<DashboardWidget>(`/tenants/${tenantId}/dashboards/${dashboardId}/widgets`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteDashboardWidget = (tenantId: string, dashboardId: string, widgetId: string) =>
+  request<void>(`/tenants/${tenantId}/dashboards/${dashboardId}/widgets/${widgetId}`, {
+    method: 'DELETE',
+  });
+
+export const createReportExport = (
+  tenantId: string,
+  payload: { domain: string; fromDate?: string; toDate?: string },
+) =>
+  request<ReportExportRecord>(`/tenants/${tenantId}/reports/exports`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listReportExports = (tenantId: string) =>
+  request<ReportExportRecord[]>(`/tenants/${tenantId}/reports/exports`);
