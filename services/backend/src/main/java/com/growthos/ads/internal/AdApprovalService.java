@@ -84,7 +84,7 @@ public class AdApprovalService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ad campaign not found."));
         AdAccountEntity account = accountRepository.findByTenantIdAndId(tenantId, c.getAdAccountId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ad account not found."));
-        AdApprovalEntity approval = approvalRepository.findByTenantIdAndId(tenantId, approvalId)
+        AdApprovalEntity approval = approvalRepository.findByTenantIdAndIdForUpdate(tenantId, approvalId)
                 .filter(a -> a.getCampaignId().equals(campaignId))
                 .orElseThrow(() -> new ResourceNotFoundException("Ad approval not found."));
 

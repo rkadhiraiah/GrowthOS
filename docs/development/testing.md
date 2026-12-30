@@ -111,3 +111,13 @@ Never fabricate test execution results or mark an external integration tested wh
 - **3-Container Staging Pilot Stack (`docker-compose.staging.yml` + `growthos-backend:1.0.0-rc.1`):** All 3 containers healthy (**`394.95 MiB` total RAM**: backend `325.2 MiB`, PG 17 `55.59 MiB`, Nginx `14.16 MiB`), 0 published backend/PG ports, SPA `200`, health `200` w/ CSP & correlation ID, CSRF `200`, JSON logs verified, DR drill `233,094 bytes` (`flyway_applied=9`, `elapsed_ms=8447`).
 - **OpenAPI & Compose:** Redocly **0 errors** (290 warnings); dev & staging Compose **`exit 0`**.
 - **Playwright Chromium E2E:** **10/10 passed (`57.9s`)** against isolated PG 17 incl. `tests/e2e/specs/sprint12-pilot-journey.spec.ts` (full ad → WhatsApp → CRM lead → CTWA attribution → booking → confirmation → unified dashboard → CSV export → logout `401`).
+
+## Edge-Case, Failure-Recovery & Security Regression Cycle (`v1.0.0-rc.1`, 2026-12-30)
+
+- **Defects Caught & Fixed (5 P0):** `DEF-EC-01` (`AgentApprovalRepository` `FOR UPDATE` lock), `DEF-EC-02` (`BroadcastApprovalRepository` & `AdApprovalRepository` `FOR UPDATE` locks), `DEF-EC-03` (`GlobalExceptionHandler` `400`/`409`/`413` Problem JSON), `DEF-EC-04` (`application.yml` `readiness` group now includes `db` -> `503` on DB pause), `DEF-EC-05` (`App.tsx` `sessionStorage` active tenant + instant logout cache clear).
+- **Backend:** **72/72 passed** (`0` failures, `0` errors, `0` skipped) in one fresh uninterrupted `mvn -B clean package` run (incl. `EdgeCaseRecoverySecurityIntegrationTest` 6/6, `SlotGeneratorEdgeCaseTest` 2/2, `ModularityTests`, PG 17 Testcontainers `V1`–`V9`).
+- **Frontend:** Vitest **18/18 (8/8 files, `5.53s`)**, `vite build` clean.
+- **Playwright Chromium E2E:** **11/11 passed (`59.7s`)** incl. `tests/e2e/specs/edge-cases-recovery.spec.ts`.
+- **Populated Multi-Tenant DR (`EC-036`):** Exact parity `14,12,10,6,3,173,9` (`268,888 bytes`, `elapsed_ms=7915`) + tampered `.sha256` rejected loudly.
+- **DB Pause/Recovery (`EC-034`):** Paused PG 17 -> `/actuator/health/readiness` **`503`** -> unpaused -> **`200 UP`**.
+- **Detailed reports:** [edge-case-matrix.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/edge-case-matrix.md) · [concurrency-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/concurrency-report.md) · [failure-injection-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/failure-injection-report.md) · [security-regression-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/security-regression-report.md) · [recovery-verification.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/recovery-verification.md).

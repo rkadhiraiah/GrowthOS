@@ -2,8 +2,8 @@
 
 **AI-native, multi-tenant, open-source-first SaaS platform** enabling businesses to acquire leads, converse over official WhatsApp Business channels, manage customers and service catalogues, book appointments deterministically, and run **human-approved AI agents** — with **zero customer app install** and **₹0 mandatory software/cloud costs during MVP**.
 
-> **Current Stage:** Sprint 12 Technical RC Ready (`v1.0.0-rc.1`) on `feature/sprint-12-pilot-launch` · **External Customer Pilot Pending (`0/5` businesses)** (**64/64** backend, **18/18** frontend Vitest, **10/10** Playwright Chromium E2E incl. full ad→WhatsApp→booking→dashboard journey, 3-container staging Compose **`394.95 MiB` total RAM**, DR drill verified, `SEC-S11-08` closed, OpenAPI 0 errors).
-> See [pilot-plan.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/pilot-plan.md), [go-no-go-decision.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/go-no-go-decision.md), and [pilot-deployment.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/devops/pilot-deployment.md).
+> **Current Stage:** `v1.0.0-rc.1` **Edge-Case, Failure-Recovery & Security Hardened** · **External Customer Pilot Pending (`0/5` businesses)** (**72/72** backend incl. PG 17 Testcontainers concurrency & `FOR UPDATE` approval locks, **18/18** frontend Vitest, **11/11** Playwright Chromium E2E, live DB outage `503->200 UP` recovery, populated multi-tenant DR parity `14,12,10,6,3,173,9`, OpenAPI 0 errors).
+> See [edge-case-matrix.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/edge-case-matrix.md), [pilot-plan.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/pilot-plan.md), and [go-no-go-decision.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/pilot/go-no-go-decision.md).
 
 ---
 
