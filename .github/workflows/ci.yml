@@ -111,7 +111,7 @@ jobs:
       - name: Build backend OCI image
         run: docker build -t growthos-backend:ci -f infrastructure/docker/Dockerfile.backend .
       - name: Scan backend image for HIGH/CRITICAL fixable CVEs
-        uses: aquasecurity/trivy-action@v0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: growthos-backend:ci
           format: table
