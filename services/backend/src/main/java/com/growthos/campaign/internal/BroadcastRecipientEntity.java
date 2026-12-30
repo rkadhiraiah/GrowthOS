@@ -86,6 +86,13 @@ public class BroadcastRecipientEntity {
         this.updatedAt = now;
     }
 
+    public void markPendingReconciliation(UUID messageId, String reason, Instant now) {
+        this.status = "PENDING_RECONCILIATION";
+        if (messageId != null) this.messageId = messageId;
+        if (reason != null) this.skipReason = reason;
+        this.updatedAt = now;
+    }
+
     public void markStatus(String status, String reason, Instant now) {
         this.status = status;
         if (reason != null) this.skipReason = reason;

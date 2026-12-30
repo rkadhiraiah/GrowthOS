@@ -7,7 +7,9 @@
 | Gate | Result | Impact |
 | :--- | :---: | :--- |
 | Automated Quality Gates (Backend, Frontend, E2E, OpenAPI, Compose) | **PASS** | Ready to host controlled pilot instances safely |
-| Edge-Case, Concurrency & Failure-Recovery Cycle (`EC-001`–`038`) | **PASS (35/38 verified, 3 partial, 0 P0 open)** | 5 P0 defects fixed (`DEF-EC-01`–`05`); see [edge-case-matrix.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/edge-case-matrix.md) |
+| Edge-Case, Concurrency & Failure-Recovery Cycle (`EC-001`–`038`) | **PASS (38/38 verified, 0 P0 open)** | 5 P0 defects fixed (`DEF-EC-01`–`05`) + `EC-015`/`EC-020`/`EC-035` verified; see [edge-case-matrix.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/edge-case-matrix.md) |
+| Container Vulnerability Scan (`Trivy HIGH/CRITICAL`) | **PASS (`43 → 0`)** | Spring Boot `4.0.11` + Alpine `apk upgrade --no-cache` (`TRIVY_EXIT=0`) |
+| HTTPS Pilot Edge (`docker-compose.pilot-https.yml`) | **PASS (Local TLS Verified)** | HTTP `301`, HSTS, CSP, `Secure; HttpOnly; SameSite=Lax`, 0 exposed backend/PG ports |
 | Security & Tenant Isolation (`SEC-S11-01`..`09`, `SEC-S11-08` closed) | **PASS (MVP Baseline)** | Zero unresolved Critical/High issues |
 | Backup, Restore & Rollback Procedures | **PASS** | Recoverable & reversible release candidate |
 | External Spend & Messaging Safeguards | **PASS** | `live-enabled=false` enforced; zero unintended charges |

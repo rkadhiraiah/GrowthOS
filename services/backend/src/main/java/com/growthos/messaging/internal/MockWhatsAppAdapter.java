@@ -28,6 +28,9 @@ class MockWhatsAppAdapter implements WhatsAppAdapter {
         if (text.contains("[SIMULATE_PERMANENT_ERROR]")) {
             return new SendResult(false, false, null, "MOCK_400", "Simulated permanent provider rejection.");
         }
+        if (text.contains("[SIMULATE_AMBIGUOUS_TIMEOUT]")) {
+            throw new RuntimeException("Simulated network read timeout after provider accepted request.");
+        }
         String mockId = "wamid.mock." + UUID.randomUUID().toString().replace("-", "");
         return new SendResult(true, false, mockId, null, null);
     }

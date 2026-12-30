@@ -50,5 +50,12 @@ Invoke-RestMethod http://127.0.0.1:8088/api/v1/auth/csrf
   - `/v3/api-docs` is disabled in `application-prod.yml` and not proxied by Nginx; Nginx SPA fallback returns `index.html` for non-`/api/` paths.
   - Under `SPRING_PROFILES_ACTIVE=prod`, explicitly pass `GROWTHOS_WHATSAPP_ADAPTER=mock`, `GROWTHOS_META_ADS_ADAPTER=mock`, and `GROWTHOS_SOCIAL_ADAPTER=mock` in `.env.staging` so `/api/v1/health` reports mock adapter names clearly (default `live-enabled=false` remained active regardless).
 
-## 5. HTTPS & Reverse Proxy Note
-For internet-facing pilot access, terminate TLS 1.2/1.3 in front of `web` (e.g., Caddy or host Nginx with Let's Encrypt) and set `SESSION_COOKIE_SECURE=true` + `FRONTEND_ORIGIN=https://<pilot-domain>`. If an extra CDN/proxy sits ahead of `nginx.conf`, configure explicit `set_real_ip_from` / `real_ip_header` rules.
+## 5. HTTPS & Reverse Proxy (`docker-compose.pilot-https.yml` + `nginx.https.conf`)
+For external pilot access, use `infrastructure/docker/docker-compose.pilot-https.yml` with externally mounted TLS certificates (`PILOT_CERTS_DIR`, never committed to Git) and `SPRING_PROFILES_ACTIVE=staging` for mock-mode pilots (`ProfileSafetyGuard` intentionally blocks mock adapters under `prod`).
+- **Verified locally with ephemeral self-signed cert (`2026-12-30`):**
+  - HTTP `http://127.0.0.1:18080/api/v1/health` → **`301` redirect to `https://...`**
+  - HTTPS `GET /` → **`200`**, `GET /api/v1/health` → **`200 UP`** (`activeProfiles: ["staging"]`, all 4 adapters `mock`)
+  - Headers verified: **`Strict-Transport-Security: max-age=31536000; includeSubDomains`**, `Content-Security-Policy` set, **single `X-Frame-Options: DENY`** (duplicate removed)
+  - Login cookie verified: **`GROWTHOS_SESSION=...; Path=/; Secure; HttpOnly; SameSite=Lax`**
+  - Port isolation: **`backend` (`8080/tcp`) and `postgres` (`5432/tcp`) have `0` published host ports**.
+- If an extra CDN/load balancer sits ahead of `nginx.https.conf`, configure explicit `set_real_ip_from` / `real_ip_header` rules.
