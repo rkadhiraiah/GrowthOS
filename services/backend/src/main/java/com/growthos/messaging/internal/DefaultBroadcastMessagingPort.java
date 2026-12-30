@@ -96,6 +96,9 @@ class DefaultBroadcastMessagingPort implements BroadcastMessagingPort {
         if (existing.isPresent()) {
             MessageEntity prev = existing.get();
             if ("FAILED".equals(prev.getStatus())) {
+                if ("AMBIGUOUS_TIMEOUT".equals(prev.getErrorCode())) {
+                    return new DispatchResult(DispatchOutcome.AMBIGUOUS_OUTCOME, prev.getId(), prev.getProviderMessageId(), prev.getErrorCode(), prev.getErrorMessage());
+                }
                 return new DispatchResult(DispatchOutcome.NON_RETRYABLE_FAILURE, prev.getId(), prev.getProviderMessageId(), prev.getErrorCode(), prev.getErrorMessage());
             }
             return new DispatchResult(DispatchOutcome.SENT, prev.getId(), prev.getProviderMessageId(), null, null);

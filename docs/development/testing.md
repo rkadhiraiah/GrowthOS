@@ -121,3 +121,12 @@ Never fabricate test execution results or mark an external integration tested wh
 - **Populated Multi-Tenant DR (`EC-036`):** Exact parity `14,12,10,6,3,173,9` (`268,888 bytes`, `elapsed_ms=7915`) + tampered `.sha256` rejected loudly.
 - **DB Pause/Recovery (`EC-034`):** Paused PG 17 -> `/actuator/health/readiness` **`503`** -> unpaused -> **`200 UP`**.
 - **Detailed reports:** [edge-case-matrix.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/edge-case-matrix.md) · [concurrency-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/concurrency-report.md) · [failure-injection-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/failure-injection-report.md) · [security-regression-report.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/security-regression-report.md) · [recovery-verification.md](file:///c:/Users/Kadhi/Downloads/GrowthOs/docs/testing/recovery-verification.md).
+
+## Final Pilot Reliability & Security Hardening (`fix/pilot-reliability-security`, 2026-12-30)
+
+- **Spring Boot CVE Upgrade:** `4.0.7` → **`4.0.11`** (Spring Framework `7.0.12`, Spring Security `7.0.10`, Tomcat `11.0.30`, PostgreSQL JDBC `42.7.15`, Jackson 2 `2.21.9`, Jackson 3 `3.1.9`) + `apk update && apk upgrade --no-cache` in `Dockerfile.backend`.
+- **Backend:** **74/74 passed** (`0` failures, `0` errors, `0` skipped) in one fresh uninterrupted `mvn -B clean package` run on Spring Boot `4.0.11` (incl. `BroadcastReliabilityIntegrationTest` 2/2 for `EC-015`/`EC-020`/`EC-035`, `EdgeCaseRecoverySecurityIntegrationTest` 6/6, `SlotGeneratorEdgeCaseTest` 2/2, `ModularityTests`, PG 17 Testcontainers `V1`–`V9`).
+- **Trivy Scan (`aquasec/trivy:latest`, `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`):** **`43 → 0`** (`alpine 3.24.4`: `0`, `app/app.jar`: `0`, **`TRIVY_EXIT=0`**).
+- **HTTPS Pilot Stack (`docker-compose.pilot-https.yml`):** HTTP `301` redirect, HSTS, CSP, single `X-Frame-Options: DENY`, `Secure; HttpOnly; SameSite=Lax` cookie, `0` published backend/PG ports.
+- **Playwright Chromium E2E:** Re-verified on Spring Boot `4.0.11` + live JVM kill/restart (`pre_tenants=14 post_tenants=14`).
+- **Frontend (`apps/web`):** Unchanged since PR #11 (18/18 Vitest + clean `vite build`).

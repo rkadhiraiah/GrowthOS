@@ -89,10 +89,12 @@ public class DispatchWorker {
         }
 
         int effectiveBatch = Math.min(Math.max(1, batchSize), remainingRateBudget);
+        // EC-020 / EC-035: move any stale PROCESSING jobs from crashed workers into PENDING_RECONCILIATION.
+        int recoveredStale = dispatchJobService.recoverStaleProcessingJobs(tenantId, campaignId, DispatchJobService.DEFAULT_LOCK_LEASE);
         List<DispatchJobEntity> claimed = dispatchJobService.claimDueForCampaign(tenantId, campaignId, workerId, effectiveBatch);
         if (claimed.isEmpty()) {
             maybeFinalizeCampaign(tenantId, campaignId, now);
-            return new BroadcastDtos.DispatchRunResponse(0, 0, 0, 0, 0, 0);
+            return new BroadcastDtos.DispatchRunResponse(0, 0, 0, 0, 0, recoveredStale);
         }
 
         if ("SCHEDULED".equals(campaign.getStatus())) {
@@ -104,7 +106,7 @@ public class DispatchWorker {
         int skippedConsent = 0;
         int retried = 0;
         int deadLettered = 0;
-        int pendingRecon = 0;
+        int pendingRecon = recoveredStale;
 
         String renderedBody = CampaignCanonicalHasher.renderTemplate(template.bodyTemplate(), campaign.getTemplateParamsJson());
 
@@ -193,7 +195,7 @@ public class DispatchWorker {
             }
             case AMBIGUOUS_OUTCOME -> {
                 // Never blindly retry ambiguous provider outcomes to avoid duplicate customer messages.
-                recipient.markStatus("PENDING_RECONCILIATION", result.errorMessage(), end);
+                recipient.markPendingReconciliation(result.messageId(), result.errorMessage(), end);
                 recipientRepository.save(recipient);
                 job.markOutcome("PENDING_RECONCILIATION", null, result.errorCode(), result.errorMessage(), end);
                 jobRepository.save(job);

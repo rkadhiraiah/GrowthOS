@@ -36,6 +36,8 @@ jobs:
         run: docker compose -f infrastructure/docker/docker-compose.yml config --quiet
       - name: Validate staging Docker Compose syntax
         run: POSTGRES_PASSWORD=ci_dummy GROWTHOS_ENCRYPTION_KEY=ci_dummy docker compose -f infrastructure/docker/docker-compose.staging.yml config --quiet
+      - name: Validate HTTPS pilot Docker Compose syntax
+        run: POSTGRES_PASSWORD=ci_dummy GROWTHOS_ENCRYPTION_KEY=ci_dummy FRONTEND_ORIGIN=https://pilot.local PILOT_CERTS_DIR=/tmp/certs docker compose -f infrastructure/docker/docker-compose.pilot-https.yml config --quiet
       - name: Validate OpenAPI 3.1 document
         run: npx --yes @redocly/cli@latest lint docs/architecture/openapi.yaml
 
@@ -92,3 +94,27 @@ jobs:
           name: growthos-web-dist
           path: apps/web/dist
           retention-days: 7
+
+  container-scan:
+    name: Container Vulnerability Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: [backend]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download backend JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: growthos-backend-jar
+          path: services/backend/target
+      - name: Build backend OCI image
+        run: docker build -t growthos-backend:ci -f infrastructure/docker/Dockerfile.backend .
+      - name: Scan backend image for HIGH/CRITICAL fixable CVEs
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: growthos-backend:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

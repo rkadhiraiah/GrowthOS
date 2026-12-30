@@ -25,6 +25,11 @@ Executed directly on the database populated by **all 11 Playwright E2E specs**:
 - Paused `growthos-ec-pg` while backend stayed alive -> `/actuator/health/readiness` returned **`503 Service Unavailable`** (after `DEF-EC-04` fix adding `group.readiness.include: readinessState,db`).
 - Unpaused `growthos-ec-pg` -> `/actuator/health/readiness` recovered automatically to **`200 UP`**; `/actuator/health/liveness` returned **`200 UP`**.
 
-## 3. Application Cleanup
+## 3. Broadcast Crash, Ambiguous Timeout & JVM Restart Recovery (`EC-015`, `EC-020`, `EC-035`)
+- **`EC-015` (Ambiguous timeout):** `MockWhatsAppAdapter` `[SIMULATE_AMBIGUOUS_TIMEOUT]` transitioned both `dispatch_jobs` and `broadcast_recipients` to `PENDING_RECONCILIATION` with `message_id` preserved; `DefaultBroadcastMessagingPort` preserves `AMBIGUOUS_OUTCOME` on repeat lookups; second `dispatch-now` claimed `0` jobs and sent `0` duplicates.
+- **`EC-020` (Worker crash / stale lease):** `DispatchJobService.recoverStaleProcessingJobs()` moved a `PROCESSING` job older than 5 minutes into `PENDING_RECONCILIATION` (never re-queuing back to `PENDING`), recording a `WORKER_LOST` attempt and `BROADCAST_STALE_JOB_RECOVERED` audit entry while keeping the campaign `RUNNING`.
+- **`EC-035` (Application restart):** Healthy `PENDING` jobs dispatched once while opted-out recipients were suppressed (`SKIPPED_CONSENT_WITHDRAWN`). Live backend JVM force-stop and restart against the same PG 17 database preserved all state (`pre_tenants=14 post_tenants=14`) and restored `/actuator/health/readiness` to `200 UP`.
+
+## 4. Application Cleanup
 - All ephemeral containers (`growthos-ec-pg`, `growthos-ec-restore-pg`), temporary dumps, and Vite/backend processes terminated cleanly.
 - Normal dev DB (`growthos-postgres` on `5432`) remained healthy and untouched.

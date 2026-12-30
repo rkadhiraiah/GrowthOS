@@ -17,6 +17,20 @@ interface DispatchJobRepository extends JpaRepository<DispatchJobEntity, UUID> {
 
     List<DispatchJobEntity> findByTenantIdAndCampaignId(UUID tenantId, UUID campaignId);
 
+    @Query("""
+            SELECT j FROM DispatchJobEntity j
+            WHERE j.tenantId = :tenantId
+              AND j.campaignId = :campaignId
+              AND j.status = 'PROCESSING'
+              AND j.lockedAt IS NOT NULL
+              AND j.lockedAt < :cutoff
+            """)
+    List<DispatchJobEntity> findStaleProcessingForCampaign(
+            @Param("tenantId") UUID tenantId,
+            @Param("campaignId") UUID campaignId,
+            @Param("cutoff") Instant cutoff
+    );
+
     long countByTenantIdAndCampaignIdAndStatusIn(UUID tenantId, UUID campaignId, List<String> statuses);
 
     @Query(value = """

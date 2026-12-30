@@ -1,0 +1,98 @@
+# GrowthOS — HTTPS-Enabled Controlled Pilot Stack (Zero Paid Cloud Required)
+# Mount TLS certificate & key externally (NEVER commit real private keys to Git).
+name: growthos-pilot-https
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    networks:
+      - pilot_net
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-growthos_pilot}
+      POSTGRES_USER: ${POSTGRES_USER:-growthos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD externally}
+    volumes:
+      - pilot_pg_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-growthos} -d ${POSTGRES_DB:-growthos_pilot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  backend:
+    image: ${GROWTHOS_BACKEND_IMAGE:-growthos-backend:1.0.0-rc.1}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    restart: unless-stopped
+    stop_grace_period: 20s
+    networks:
+      - pilot_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Mock-mode pilots use 'staging' (ProfileSafetyGuard intentionally blocks mock adapters under 'prod').
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-staging}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-growthos_pilot}
+      DB_USER: ${POSTGRES_USER:-growthos}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD externally}
+      GROWTHOS_ENCRYPTION_KEY: ${GROWTHOS_ENCRYPTION_KEY:?Set GROWTHOS_ENCRYPTION_KEY externally}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set HTTPS FRONTEND_ORIGIN externally}
+      SESSION_COOKIE_SECURE: "true"
+      GROWTHOS_TRUSTED_PROXIES: ${GROWTHOS_TRUSTED_PROXIES:-172.28.0.10}
+      GROWTHOS_WHATSAPP_ADAPTER: ${GROWTHOS_WHATSAPP_ADAPTER:-mock}
+      GROWTHOS_META_ADS_ADAPTER: ${GROWTHOS_META_ADS_ADAPTER:-mock}
+      GROWTHOS_SOCIAL_ADAPTER: ${GROWTHOS_SOCIAL_ADAPTER:-mock}
+      GROWTHOS_BROADCAST_LIVE_ENABLED: "false"
+      GROWTHOS_ADS_LIVE_ENABLED: "false"
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    networks:
+      pilot_net:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PILOT_HTTP_PORT:-80}:80"
+      - "${PILOT_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx.https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${PILOT_CERTS_DIR:?Set PILOT_CERTS_DIR externally}:/etc/nginx/certs:ro
+      - ../../apps/web/dist:/usr/share/nginx/html:ro
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *default-logging
+
+networks:
+  pilot_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  pilot_pg_data:
