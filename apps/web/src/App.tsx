@@ -67,7 +67,9 @@ export default function App() {
   const queryClient = useQueryClient();
   const [dark, setDark] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTenantId, setActiveTenantId] = useState<string | null>(null);
+  const [activeTenantId, setActiveTenantId] = useState<string | null>(() => {
+    try { return sessionStorage.getItem('growthos.activeTenantId'); } catch { return null; }
+  });
   const [showNewBusiness, setShowNewBusiness] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('crm-dashboard');
 
@@ -108,7 +110,9 @@ export default function App() {
     } finally {
       setActiveTenantId(null);
       setShowNewBusiness(false);
+      try { sessionStorage.removeItem('growthos.activeTenantId'); } catch {}
       queryClient.clear();
+      queryClient.setQueryData(['auth-me'], null);
       await queryClient.invalidateQueries({ queryKey: ['backend-health'] });
     }
   }
@@ -116,6 +120,7 @@ export default function App() {
   async function handleSwitchTenant(tenantId: string) {
     await switchTenant(tenantId);
     setActiveTenantId(tenantId);
+    try { sessionStorage.setItem('growthos.activeTenantId', tenantId); } catch {}
     setShowNewBusiness(false);
     // Drop all cached tenant-scoped queries on workspace switch (NFR-001).
     ['branches', 'memberships', 'audit-logs', 'crm-summary', 'crm-customers', 'crm-customers-options',
@@ -135,6 +140,7 @@ export default function App() {
   async function handleBusinessCreated(created: TenantSummary) {
     setShowNewBusiness(false);
     setActiveTenantId(created.id);
+    try { sessionStorage.setItem('growthos.activeTenantId', created.id); } catch {}
     setActiveTab('crm-dashboard');
     await queryClient.invalidateQueries({ queryKey: ['tenants'] });
   }

@@ -111,7 +111,7 @@ public class CampaignApprovalService {
         tenantAuth.requireManager(actor.userId(), tenantId);
         BroadcastCampaignEntity campaign = campaignRepository.findByTenantIdAndId(tenantId, campaignId)
                 .orElseThrow(() -> new ResourceNotFoundException("Broadcast campaign not found."));
-        BroadcastApprovalEntity approval = approvalRepository.findByTenantIdAndId(tenantId, approvalId)
+        BroadcastApprovalEntity approval = approvalRepository.findByTenantIdAndIdForUpdate(tenantId, approvalId)
                 .filter(a -> a.getCampaignId().equals(campaignId))
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign approval not found."));
 

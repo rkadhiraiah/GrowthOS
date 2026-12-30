@@ -92,7 +92,7 @@ public class ApprovalService {
     ) {
         tenantAuth.requireManager(actor.userId(), tenantId);
 
-        AgentApprovalEntity approval = approvalRepository.findByTenantIdAndId(tenantId, approvalId)
+        AgentApprovalEntity approval = approvalRepository.findByTenantIdAndIdForUpdate(tenantId, approvalId)
                 .orElseThrow(() -> new ResourceNotFoundException("Approval request not found."));
 
         Instant now = Instant.now();
